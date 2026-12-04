@@ -1,0 +1,19 @@
+services:
+  # Webbservern som vi ska övervaka
+  web:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+
+  # Uppgift 2: lägg till tjänsten exporter här
+  #   image: nginx/nginx-prometheus-exporter
+  #   den ska läsa http://web/nginx_status
+
+  # Prometheus: hämtar siffror från alla mål var 5:e sekund och sparar dem
+  prometheus:
+    image: prom/prometheus
+    # Uppgift 4: publicera port 9090
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro

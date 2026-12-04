@@ -1,0 +1,6 @@
+# Hämtar in allt från övning 14 (web, exporter och prometheus),
+# så att du bara behöver skriva det som är nytt här.
+include:
+  - ../14-prometheus/compose.yaml
+
+# Uppgift 1: lägg till services: med tjänsten grafana här

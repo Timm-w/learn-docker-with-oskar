@@ -4,6 +4,10 @@ I den här mappen finns ett chattrum som består av tre containers. Du startar d
 
 **Du lär dig:** images och containers, Dockerfile, Docker Compose, portar, Docker-nätverk, nginx som webbserver och reverse proxy, loggar och felsökning.
 
+> 📋 **Chattövningarna 1–19 hör till [övning 11](../11-chatten/) i kursen.** Där ser du vilka som
+> kontrolleras automatiskt. Sedan bygger du vidare på chatten i [övning 12: Egna emojis](../12-egna-emojis/),
+> [övning 13: Anpassa chatten](../13-anpassa-chatten/) och [övning 16: Övervaka chatten](../16-overvaka-chatten/).
+
 ## Innehåll
 
 - [Förberedelser](#förberedelser)
@@ -15,6 +19,7 @@ I den här mappen finns ett chattrum som består av tre containers. Du startar d
 - [Del 3: Nätverk och portar](#del-3-nätverk-och-portar)
 - [Del 4: Bygg ut chatten](#del-4-bygg-ut-chatten)
 - [Del 5: Sabotera och laga](#del-5-sabotera-och-laga)
+- [Fortsättning: emojis och övervakning](#fortsättning-emojis-och-övervakning)
 - [Bonusövningar](#bonusövningar)
 - [Förstå kommandona (utfällbara förklaringar)](#förstå-kommandona)
 - [Felsökning](#felsökning)
@@ -489,6 +494,15 @@ curl.exe -i -m 3 -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSoc
 **Tips på arbetsordning vid felsökning:** lever containern (`ps`), vad säger loggen (`logs`), är konfigen giltig (`nginx -t`), når containers varandra (`getent hosts`), fungerar uppgraderingen (curl ovan), och till sist webbläsaren (F12).
 
 ---
+
+## Fortsättning: emojis och övervakning
+
+När du är klar med chattövningarna 1–19 fortsätter du i kursen:
+
+- **[Övning 12: Egna emojis](../12-egna-emojis/)**: egna emojis, rita emojis som skickas mellan klienterna, och en volym som server och klienter delar.
+- **[Övning 13: Anpassa chatten](../13-anpassa-chatten/)**: animationer, vem som är online, chattrum, spara och återuppta chatten.
+- **[Övning 19: Chattbot i Python](../19-chattbot/)**: en bot som är med i chatten och svarar på kommandon.
+- **[Övning 16: Övervaka chatten](../16-overvaka-chatten/)**: Prometheus och Grafana för chatten, belastningstester och slutsatser (efter övning 14 och 15).
 
 ## Bonusövningar
 

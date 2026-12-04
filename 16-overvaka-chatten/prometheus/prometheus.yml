@@ -1,0 +1,13 @@
+global:
+  scrape_interval: 5s       # hämta från alla mål var 5:e sekund
+  evaluation_interval: 5s   # kontrollera larmen var 5:e sekund
+
+# Uppgift 7: läs in larmen från larm.yml
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # Uppgift 6: jobbet chattserver (chattserver:3000)
+  # Uppgift 6: jobbet nginx (exporter1:9113 och exporter2:9113)

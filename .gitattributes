@@ -1,0 +1,11 @@
+# Windows-filer måste ha Windows-radbrytningar
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+# Skript som körs i Linux (containrar, GitHub Actions) måste ha Unix-radbrytningar
+*.sh text eol=lf
+*.py text eol=lf
+*.js text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.conf text eol=lf
+Dockerfile text eol=lf

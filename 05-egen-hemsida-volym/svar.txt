@@ -1,0 +1,6 @@
+Svar på frågorna i övning 03 (se README.md i den här mappen).
+
+Skriv ditt svar efter kolonet, på samma rad. Kommandon skrivs på EN rad.
+
+Fråga 1:
+Fråga 2:

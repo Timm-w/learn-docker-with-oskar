@@ -1,0 +1,6 @@
+[
+  { "namn": "webb (övning 02)", "url": "http://localhost:8080/" },
+  { "namn": "chatten (klient1)", "url": "http://localhost:8081/" },
+  { "namn": "prometheus", "url": "http://localhost:9090/-/healthy" },
+  { "namn": "grafana", "url": "http://localhost:3000/api/health" }
+]

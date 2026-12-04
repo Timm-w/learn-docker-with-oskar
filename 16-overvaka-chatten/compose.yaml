@@ -1,0 +1,40 @@
+# Övning 16: övervaka chatten.
+# Hämtar in hela chatten (chattserver, klient1-3) från mappen chatt,
+# och lägger till Prometheus, Grafana och belastningsverktyget.
+include:
+  - ../chatt/compose.yaml
+
+services:
+  prometheus:
+    image: prom/prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+    networks:
+      - chatt-nat
+
+  grafana:
+    image: grafana/grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: byt-mig
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks:
+      - chatt-nat
+
+  # Uppgift 5: lägg till exporter1 och exporter2 här (en per klient)
+
+  # Belastningsverktyget. Startas bara när du ber om det:
+  #   docker compose run --rm -e KLIENTER=10 belastning
+  belastning:
+    build: ./belastning
+    profiles:
+      - belastning
+    environment:
+      MAL: ws://klient1/ws
+    networks:
+      - chatt-nat

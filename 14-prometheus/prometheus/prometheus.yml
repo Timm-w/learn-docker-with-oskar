@@ -1,0 +1,11 @@
+# Prometheus konfiguration: vad ska hämtas, och hur ofta?
+global:
+  scrape_interval: 5s      # hämta från alla mål var 5:e sekund
+
+scrape_configs:
+  # Prometheus övervakar sig själv
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # Uppgift 3: lägg till jobbet nginx som hämtar från exporter:9113

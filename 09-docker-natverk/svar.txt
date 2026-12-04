@@ -1,0 +1,8 @@
+Svar på frågorna i övning 09 (se README.md i den här mappen).
+
+Skriv ditt svar efter kolonet, på samma rad. Skriv bara svaret, t.ex.   Fråga 1: 11110000
+
+Fråga 1:
+Fråga 2:
+Fråga 3:
+Fråga 4:

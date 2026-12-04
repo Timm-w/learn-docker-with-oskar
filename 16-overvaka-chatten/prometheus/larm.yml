@@ -1,0 +1,4 @@
+# Uppgift 7: larmregler. Prometheus läser filen när den startar.
+groups:
+  - name: chatten
+    rules: []

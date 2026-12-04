@@ -1,0 +1,54 @@
+name: Autorättning
+
+# Körs när en elev pushar till sin fork.
+# I lärarens original hoppas den över, så att originalet inte visar rött kryss
+# (där är ju uppgifterna inte lösta). Läraren kan ändå starta den manuellt
+# under fliken Actions -> Autorättning -> Run workflow.
+on:
+  push:
+    branches:
+      - '**'   # alla grenar, men inte taggar
+  workflow_dispatch:
+
+# Autorättningen får läsa koden och sätta en status på commiten
+# (så att läraren ser hur många uppgifter som är klara).
+permissions:
+  contents: read
+  statuses: write
+
+jobs:
+  kontrollera:
+    if: github.event.repository.fork || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Hämta filerna
+        uses: actions/checkout@v4
+
+      - name: Kontrollera övningarna
+        # Samma kontroller som Kursappen kör. Docker finns redan på GitHubs datorer.
+        run: python3 verktyg/kontroll/kontroll.py --json resultat.json
+
+      - name: Skriv sammanfattning
+        if: always()
+        run: python3 verktyg/kontroll/kontroll.py --sammanfattning resultat.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Rapportera progression till läraren
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rad=$(python3 verktyg/kontroll/kontroll.py --progression resultat.json)
+          echo "Progression: $rad"
+          read godkanda totalt <<< "$(echo "${rad%% *}" | tr '/' ' ')"
+          if [ "$totalt" -gt 0 ] && [ "$godkanda" -eq "$totalt" ]; then tillstand=success; else tillstand=failure; fi
+          # GitHub tillåter högst 140 tecken per status, så raden delas upp i progression, progression-2 ...
+          python3 verktyg/kontroll/kontroll.py --statusar resultat.json | while IFS="$(printf '\t')" read -r namn text; do
+            gh api "repos/${{ github.repository }}/statuses/${{ github.sha }}" \
+              -f state="$tillstand" \
+              -f context="$namn" \
+              -f description="$text" \
+              -f target_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+              > /dev/null || echo "Kunde inte sätta status $namn (påverkar inte rättningen)."
+          done

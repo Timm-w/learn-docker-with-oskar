@@ -1,0 +1,4 @@
+# Datakällor som Grafana skapar själv när den startar.
+apiVersion: 1
+
+# Uppgift 3: lägg till datakällan Prometheus här

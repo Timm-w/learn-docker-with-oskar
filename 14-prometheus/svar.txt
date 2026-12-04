@@ -1,0 +1,8 @@
+Svar på frågorna i övning 10 (se README.md i den här mappen).
+
+Fråga 1 och 2 är PromQL-frågor. Skriv dem precis som du skrev dem i Prometheus, på en rad.
+Kontrollen kör dina frågor mot en egen Prometheus.
+
+Fråga 1:
+Fråga 2:
+Fråga 3:

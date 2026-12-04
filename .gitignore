@@ -1,0 +1,11 @@
+node_modules/
+.env
+__pycache__/
+*.pyc
+resultat.json
+*.tar
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+18-python-automatisering/rapport.json

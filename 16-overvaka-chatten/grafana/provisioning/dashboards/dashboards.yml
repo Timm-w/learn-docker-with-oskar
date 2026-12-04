@@ -1,0 +1,8 @@
+# Säger åt Grafana att läsa dashboards från en mapp när den startar. Färdig.
+apiVersion: 1
+
+providers:
+  - name: kursen
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards
