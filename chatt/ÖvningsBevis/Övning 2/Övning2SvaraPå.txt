@@ -1,0 +1,4 @@
+1. index.html skickar meddelandet från webbläsaren genom att anropa ws.send().
+2. default.conf styr Nginx med blocket location /ws, som fångar upp WebSocket-trafiken från webbläsaren och skickar den vidare till servern inuti 
+   Docker-nätverket.
+3. server.js tar emot meddelandet i ws.on('message') och loopar igenom alla anslutna klienter för att skicka ut det till samtliga.

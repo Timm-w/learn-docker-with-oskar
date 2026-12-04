@@ -1,0 +1,1 @@
+Docker file i Klient/dockerfile copierar index och default.conf från datorn till 

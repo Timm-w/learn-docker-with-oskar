@@ -1,0 +1,1 @@
+Eftersom server bara behövs internt, medan klienterna behöver nå genom hemsidan
