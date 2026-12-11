@@ -54,7 +54,7 @@ docker logs webb
 
 Varje sidvisning syns som en rad.
 
-**Svara i svar.txt, Fråga 5:** Kommandot som visar loggarna för `webb`.
+**Svara i svar.txt, Fråga 3:** Kommandot som visar loggarna för `webb`.
 
 ## Uppgift 4: Stoppa och starta
 
@@ -77,11 +77,11 @@ Men två containrar kan inte dela på samma port på *din dator*.
 </details>
 
 **Svara i svar.txt:**
-- **Fråga 3:** Felmeddelandet när porten redan är upptagen (den viktigaste delen).
-- **Fråga 4:** Ett kommando som tar bort **både** `webb1` och `webb2` på en gång, även om de kör.
+- **Fråga 4:** Felmeddelandet när porten redan är upptagen (den viktigaste delen).
+- **Fråga 5:** Ett kommando som tar bort **både** `webb1` och `webb2` på en gång, även om de kör.
 
 ---
 
-✅ **Klar när** Kursappen visar 6/6 för övning 02. Städa sedan: `docker rm -f webb1 webb2`
+✅ **Klar när** Kursappen visar 6/6 för övning 02. Testa själv innan du pushar: `.\testa.cmd 02` Städa sedan: `docker rm -f webb1 webb2`
 
 ➡️ Nästa: [Övning 03: IP-adresser och subnät](../03-ip-och-subnat/)

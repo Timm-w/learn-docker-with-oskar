@@ -27,8 +27,21 @@ Vissa chattövningar ändrar du tillbaka efteråt (t.ex. 10, 13 och 14). De kont
 | 8 | 18 | Servern loggar `Ansluten. Antal: …` |
 | 9 | 19 | En ny klient får de tidigare meddelandena |
 | 10–13 | 4, 12, 13, sabotage 3 | Frågorna i `svar.txt` |
+| 14 | 2 | Bilden `bilder/chattovning-02-websocket.png` finns |
+| 15 | 2 | Bilden `bilder/chattovning-02-meddelandets-vag.png` finns |
 
 Kontrollen startar en egen kopia av chatten (utan portar), så din egen chatt påverkas inte.
+
+## Bilder
+
+Chattövning 2 ber om två bilder. Spara dem i mappen [`bilder`](bilder/README.md) **här, i 11-chatten** (inte i `chatt`), med exakt de här namnen:
+
+| Filnamn | Visar |
+|---|---|
+| `chattovning-02-websocket.png` | F12 → Network → WS: `ws` med status 101, och ett meddelande under Messages |
+| `chattovning-02-meddelandets-vag.png` | Din ritning av meddelandets väg (ett foto av en ritning på papper går bra, då som `.jpg`) |
+
+Hur du tar och sparar ett skärmklipp: [Bilder och skärmklipp](../guider/sa-jobbar-du.md#bilder-och-skärmklipp).
 
 ## Frågor i svar.txt
 
@@ -39,6 +52,6 @@ Kontrollen startar en egen kopia av chatten (utan portar), så din egen chatt p�
 
 ---
 
-✅ **Klar när** Kursappen visar 13/13 för övning 11.
+✅ **Klar när** Kursappen visar 15/15 för övning 11. Testa själv innan du pushar: `.\testa.cmd 11`
 
 ➡️ Nästa: [Övning 12: Egna emojis i chatten](../12-egna-emojis/)

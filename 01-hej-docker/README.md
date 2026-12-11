@@ -33,7 +33,7 @@ docker run hello-world
 
 Läs texten som skrivs ut. Den förklarar själv vad som hände i fyra steg.
 
-**Svara i svar.txt, Fråga 4:** Vad står på den första raden med text som hello-world skriver ut?
+**Svara i svar.txt, Fråga 1:** Vad står på den första raden med text som hello-world skriver ut?
 
 ## Uppgift 2: Lista containrar
 
@@ -51,7 +51,7 @@ Containern körde sitt program (skrev ut text) och avslutades direkt. En contain
 dess huvudprocess kör. `docker ps` visar bara containrar som kör.
 </details>
 
-**Svara i svar.txt, Fråga 1:** Vilket kommando listar *alla* containrar, även stoppade?
+**Svara i svar.txt, Fråga 2:** Vilket kommando listar *alla* containrar, även stoppade?
 
 ## Uppgift 3: Lista images
 
@@ -61,7 +61,7 @@ docker images
 
 Imagen `hello-world` laddades ner första gången och finns nu på din dator.
 
-**Svara i svar.txt, Fråga 5:** Varifrån hämtade Docker imagen? (Läs utskriften från uppgift 1.)
+**Svara i svar.txt, Fråga 3:** Varifrån hämtade Docker imagen? (Läs utskriften från uppgift 1.)
 
 ## Uppgift 4: Ett skal i en container
 
@@ -85,8 +85,8 @@ exit
 | `--rm` | ta bort containern när den avslutas |
 
 **Svara i svar.txt:**
-- **Fråga 2:** Vilken flagga gör att containern tas bort när den avslutas?
-- **Fråga 3:** Vad står efter `ID=` i `/etc/os-release`?
+- **Fråga 4:** Vilken flagga gör att containern tas bort när den avslutas?
+- **Fråga 5:** Vad står efter `ID=` i `/etc/os-release`?
 
 ## Uppgift 5: Städa
 
@@ -99,6 +99,6 @@ Du behöver bara skriva de första 2–3 tecknen av ID:t.
 
 ---
 
-✅ **Klar när** Kursappen visar 5/5 för övning 01.
+✅ **Klar när** Kursappen visar 5/5 för övning 01. Testa själv innan du pushar: `.\testa.cmd 01`
 
 ➡️ Nästa: [Övning 02: Din första nginx-container](../02-nginx-container/)

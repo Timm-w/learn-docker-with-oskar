@@ -108,7 +108,7 @@ och väntar på en hälsning.
 
 ---
 
-✅ **Klar när** Kursappen visar 10/10 för övning 19.
+✅ **Klar när** Kursappen visar 10/10 för övning 19. Testa själv innan du pushar: `.\testa.cmd 19`
 
 ### Bonus
 

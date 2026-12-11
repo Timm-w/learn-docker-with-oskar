@@ -11,6 +11,7 @@ Användning:
   python3 kontroll.py --json fil      spara resultatet som JSON
   python3 kontroll.py --progression fil.json     skriv progressionsraden (för läraren)
   python3 kontroll.py --sammanfattning fil.json  skriv en tabell (för GitHub Actions)
+  python3 kontroll.py --detaljer fil.json        skriv varje uppgift med meddelande (för lärarpanelen)
 
 Testernas namn börjar alltid med övningens nummer, t.ex. "03 · Uppgift 2 · Ny sida om.html".
 """
@@ -62,8 +63,12 @@ OVNINGAR = {
 class Ovning:
     """Håller ordning på uppgifterna i en övning. Alla uppgifter finns alltid med i resultatet."""
 
-    def __init__(self, nr, uppgifter):
+    def __init__(self, nr, uppgifter, ordning=None):
+        """uppgifter: titlarna. En titel som börjar med "Fråga 3 · " eller "Uppgift 2 · " visas så,
+        annars får den "Uppgift <nummer> · ". ordning: i vilken ordning de visas (samma som i README)."""
         self.nr = nr
+        self.ordning = ordning
+        Ovning.senaste = self
         self.mapp = os.path.join(ROT, OVNINGAR[nr][0])
         self.titlar = uppgifter
         self.resultat = {i: (False, "Inte gjord än.") for i in range(1, len(uppgifter) + 1)}
@@ -83,9 +88,14 @@ class Ovning:
     def resten(self, meddelande):
         self.fel(range(1, len(self.titlar) + 1), meddelande)
 
+    def etikett(self, i):
+        t = self.titlar[i - 1]
+        return t if re.match(r"(Fråga|Uppgift) \d+ · ", t) else f"Uppgift {i} · {t}"
+
     def tester(self):
-        return [{"namn": f"{self.nr} · Uppgift {i} · {t}", "nr": self.nr, "ok": self.resultat[i][0],
-                 "meddelande": self.resultat[i][1]} for i, t in enumerate(self.titlar, 1)]
+        ordning = self.ordning or range(1, len(self.titlar) + 1)
+        return [{"namn": f"{self.nr} · {self.etikett(i)}", "nr": self.nr, "ok": self.resultat[i][0],
+                 "meddelande": self.resultat[i][1]} for i in ordning]
 
 
 def fraga(o, uppgift, svarsnr, svar, test, ledtrad):
@@ -94,6 +104,43 @@ def fraga(o, uppgift, svarsnr, svar, test, ledtrad):
         o.satt(uppgift, False, f"Fråga {svarsnr} i svar.txt är inte besvarad.")
     else:
         o.satt(uppgift, test(text), ledtrad)
+
+
+BILDTYPER = (".png", ".jpg", ".jpeg", ".gif", ".webp")
+MAX_BILD_MB = 5
+
+
+def ar_bild(sokvag):
+    try:
+        with open(sokvag, "rb") as f:
+            borjan = f.read(12)
+    except OSError:
+        return False
+    return (borjan.startswith(b"\x89PNG") or borjan.startswith(b"\xff\xd8") or borjan.startswith(b"GIF8")
+            or (borjan.startswith(b"RIFF") and borjan[8:12] == b"WEBP"))
+
+
+def bildfel(mapp, namn):
+    """Finns <mapp>/bilder/<namn>.png (eller .jpg ...) och är det en riktig bild? Ger None, eller vad som är fel."""
+    bildmapp = os.path.join(mapp, "bilder")
+    relativ = os.path.relpath(os.path.join(bildmapp, namn), ROT).replace(os.sep, "/")
+    traffar = [os.path.join(bildmapp, namn + typ) for typ in BILDTYPER if os.path.isfile(os.path.join(bildmapp, namn + typ))]
+    if not traffar:
+        liknande = sorted(f for f in (os.listdir(bildmapp) if os.path.isdir(bildmapp) else []) if not f.lower().endswith(".md"))
+        tips = f" I mappen finns: {', '.join(liknande[:5])}. Stämmer namnet exakt?" if liknande else ""
+        return f"Spara bilden som {relativ}.png (eller .jpg).{tips}"
+    fil = traffar[0]
+    if not ar_bild(fil):
+        return f"{os.path.basename(fil)} är ingen bild. Spara den som .png eller .jpg från Klippverktyget."
+    if os.path.getsize(fil) > MAX_BILD_MB * 1024 * 1024:
+        return f"{os.path.basename(fil)} är större än {MAX_BILD_MB} MB. Spara den som .jpg, eller ta ett mindre skärmklipp."
+    return None
+
+
+def bild(o, uppgift, mapp, namn):
+    fel = bildfel(mapp, namn)
+    o.satt(uppgift, fel is None, fel or "")
+    return fel is None
 
 
 def innehaller(*ord):
@@ -113,20 +160,20 @@ def ar_kommando(text, *delar):
 
 def kontroll_01():
     o = Ovning("01", [
-        "Kommandot som listar alla containrar",
-        "Flaggan som tar bort containern när den avslutas",
-        "Operativsystemet i alpine-containern",
-        "Första raden från hello-world",
-        "Varifrån imagen hämtades",
+        "Fråga 1 · Första raden från hello-world",
+        "Fråga 2 · Kommandot som listar alla containrar",
+        "Fråga 3 · Varifrån imagen hämtades",
+        "Fråga 4 · Flaggan som tar bort containern när den avslutas",
+        "Fråga 5 · Operativsystemet i alpine-containern",
     ])
     s = las_svar(o.mapp)
-    fraga(o, 1, 1, s, lambda t: ar_kommando(t, r" docker (container )?(ps|ls) ", r" (-a|--all) "),
+    fraga(o, 1, 1, s, nagot_av("hello from docker"), "Kopiera första raden som hello-world skriver ut.")
+    fraga(o, 2, 2, s, lambda t: ar_kommando(t, r" docker (container )?(ps|ls) ", r" (-a|--all) "),
           "Kommandot ska lista även stoppade containrar. Vilken flagga behövs till docker ps?")
-    fraga(o, 2, 2, s, lambda t: "--rm" in t, "Titta i tabellen med flaggor i uppgift 4.")
-    fraga(o, 3, 3, s, nagot_av("alpine"), "Läs raden ID= i /etc/os-release inne i containern.")
-    fraga(o, 4, 4, s, nagot_av("hello from docker"), "Kopiera första raden som hello-world skriver ut.")
-    fraga(o, 5, 5, s, nagot_av("docker hub", "dockerhub", "hub.docker", "registry", "register"),
+    fraga(o, 3, 3, s, nagot_av("docker hub", "dockerhub", "hub.docker", "registry", "register"),
           "Vad heter tjänsten på internet där Docker hämtar images?")
+    fraga(o, 4, 4, s, lambda t: "--rm" in t, "Titta i tabellen med flaggor i uppgift 4.")
+    fraga(o, 5, 5, s, nagot_av("alpine"), "Läs raden ID= i /etc/os-release inne i containern.")
     return o
 
 
@@ -134,13 +181,13 @@ def kontroll_01():
 
 def kontroll_02():
     o = Ovning("02", [
-        "Startkommandot för nginx",
-        "Startkommandot startar en fungerande nginx",
-        "Kolumnen PORTS",
-        "Felet när porten är upptagen",
-        "Ta bort två containrar med ett kommando",
-        "Visa loggarna för webb",
-    ])
+        "Fråga 1 · Startkommandot för nginx",
+        "Fråga 1 · Startkommandot startar en fungerande nginx",
+        "Fråga 2 · Kolumnen PORTS",
+        "Fråga 4 · Felet när porten är upptagen",
+        "Fråga 5 · Ta bort två containrar med ett kommando",
+        "Fråga 3 · Visa loggarna för webb",
+    ], ordning=[1, 2, 3, 6, 4, 5])
     s = las_svar(o.mapp)
     run = tolka_run(s.get(1, ""))
     if not s.get(1):
@@ -171,10 +218,10 @@ def kontroll_02():
         else:
             o.satt(2, False, "Kommandot startar inte nginx.")
     fraga(o, 3, 2, s, lambda t: "8080->80" in t.replace(" ", ""), "Kopiera det som står i kolumnen PORTS, t.ex. 0.0.0.0:8080->80/tcp.")
-    fraga(o, 4, 3, s, nagot_av("already allocated", "already in use", "redan"), "Kopiera den viktigaste delen av felmeddelandet.")
-    fraga(o, 5, 4, s, lambda t: ar_kommando(t, r" docker (container )?rm ", r" (-f|--force) ", r" webb1 ", r" webb2 "),
+    fraga(o, 4, 4, s, nagot_av("already allocated", "already in use", "redan"), "Kopiera den viktigaste delen av felmeddelandet.")
+    fraga(o, 5, 5, s, lambda t: ar_kommando(t, r" docker (container )?rm ", r" (-f|--force) ", r" webb1 ", r" webb2 "),
           "Ett kommando som tar bort både webb1 och webb2, även om de kör.")
-    fraga(o, 6, 5, s, lambda t: ar_kommando(t, r" docker (container )?logs ", r" webb "), "Vilket kommando visar vad en container har skrivit ut?")
+    fraga(o, 6, 3, s, lambda t: ar_kommando(t, r" docker (container )?logs ", r" webb "), "Vilket kommando visar vad en container har skrivit ut?")
     return o
 
 
@@ -189,14 +236,14 @@ SKRIV_BARA = " Skriv bara svaret, utan förklaring."
 
 
 def kontroll_03():
-    o = Ovning("03", [
+    o = Ovning("03", [f"Fråga {i} · {t}" for i, t in enumerate([
         "192 binärt", "10101100 decimalt", "Antal bitar i en IPv4-adress",
         "Är 10.4.17.200 privat?", "Är 8.8.8.8 privat?", "Namnet på 127.0.0.1",
         "Nätmasken för /26", "Nätverksadressen", "Broadcastadressen", "Antal användbara adresser",
         "Första användbara adressen", "Sista användbara adressen", "Samma subnät?",
         "Prefix för fyra subnät", "Det tredje subnätets nätverksadress",
         "Din dators adress med prefix", "Dockers nät bridge",
-    ])
+    ], 1)])
     s = las_svar(o.mapp)
     fraga(o, 1, 1, s, facit("bb10f5c8d8f94043"), "Åtta bitar: 128 64 32 16 8 4 2 1." + SKRIV_BARA)
     fraga(o, 2, 2, s, facit("4b2e9eff44d6b793"), "Lägg ihop värdena för bitarna som är 1." + SKRIV_BARA)
@@ -221,12 +268,12 @@ def kontroll_03():
 # =========================================================================== 04 portar och protokoll
 
 def kontroll_04():
-    o = Ovning("04", [
+    o = Ovning("04", [f"Fråga {i} · {t}" for i, t in enumerate([
         "HTTP använder", "DNS använder", "Porten för HTTP", "Porten för HTTPS", "Porten för SSH",
-        "Högsta portnumret", "Metoden curl använde", "Statuskoden för en sida som inte finns",
-        "En adress från nslookup", "Headern med serverns namn", "Statuskoden för WebSocket",
-        "Tillståndet för port 8080", "Första raden i HTTP-svaret",
-    ])
+        "Högsta portnumret", "En adress från nslookup", "Metoden curl använde",
+        "Statuskoden för en sida som inte finns", "Headern med serverns namn", "Första raden i HTTP-svaret",
+        "Tillståndet för port 8080", "Statuskoden för WebSocket",
+    ], 1)])
     s = las_svar(o.mapp)
     fraga(o, 1, 1, s, facit("7f8a075e1afb95cc"), "Svara TCP eller UDP.")
     fraga(o, 2, 2, s, facit("b9326c55d195642e"), "Svara TCP eller UDP.")
@@ -234,13 +281,13 @@ def kontroll_04():
     fraga(o, 4, 4, s, facit("7c48df297905988f"), "Läs tabellen med välkända portar i guiden." + SKRIV_BARA)
     fraga(o, 5, 5, s, facit("40ef656d8e7ce6b3"), "Läs tabellen med välkända portar i guiden." + SKRIV_BARA)
     fraga(o, 6, 6, s, facit("65a20425304b9cc4"), "Ett portnummer är ett 16-bitars tal." + SKRIV_BARA)
-    fraga(o, 7, 7, s, facit("649b4be00e07bfc4"), "Första ordet på raden som börjar med >." + SKRIV_BARA)
-    fraga(o, 8, 8, s, facit("02a1542e41789773"), "Prova curl.exe -I mot en adress som inte finns." + SKRIV_BARA)
-    fraga(o, 9, 9, s, ar_ipv4, "Skriv en IPv4-adress, fyra tal med punkter emellan.")
+    fraga(o, 7, 7, s, ar_ipv4, "Skriv en IPv4-adress, fyra tal med punkter emellan.")
+    fraga(o, 8, 8, s, facit("649b4be00e07bfc4"), "Första ordet på raden som börjar med >." + SKRIV_BARA)
+    fraga(o, 9, 9, s, facit("02a1542e41789773"), "Prova curl.exe -I mot en adress som inte finns." + SKRIV_BARA)
     fraga(o, 10, 10, s, nagot_av("server"), "Leta bland raderna som curl.exe -I skriver ut.")
-    fraga(o, 11, 11, s, facit("57252f70a7d75a7e"), "Läs avsnittet om WebSocket i guiden." + SKRIV_BARA)
+    fraga(o, 11, 11, s, facit("893e57e3a877d018"), "Kopiera hela första raden som nc skriver ut.")
     fraga(o, 12, 12, s, nagot_av("listen"), "Kopiera värdet i kolumnen State.")
-    fraga(o, 13, 13, s, facit("893e57e3a877d018"), "Kopiera hela första raden som nc skriver ut.")
+    fraga(o, 13, 13, s, facit("57252f70a7d75a7e"), "Läs avsnittet om WebSocket i guiden." + SKRIV_BARA)
     return o
 
 
@@ -248,13 +295,13 @@ def kontroll_04():
 
 def kontroll_05():
     o = Ovning("05", [
-        "Egen rubrik i index.html",
-        "Ny sida om.html",
-        "Kommandot med volym",
-        "Volymen är skrivskyddad (:ro)",
-        "nginx visar din sida",
-        "Filerna finns kvar när containern är borta",
-    ])
+        "Uppgift 2 · Egen rubrik i index.html",
+        "Uppgift 3 · Ny sida om.html",
+        "Fråga 1 · Kommandot med volym",
+        "Fråga 1 · Volymen är skrivskyddad (:ro)",
+        "Uppgift 3 · nginx visar din sida",
+        "Fråga 2 · Filerna finns kvar när containern är borta",
+    ], ordning=[3, 4, 1, 2, 5, 6])
     html = os.path.join(o.mapp, "html")
     index = las_fil(html, "index.html") or ""
     rubrik = re.search(r"<h1[^>]*>(.*?)</h1>", index, re.S | re.I)
@@ -301,14 +348,14 @@ def kontroll_05():
 
 def kontroll_06():
     o = Ovning("06", [
-        "Dockerfile utgår från nginx:alpine",
-        "Imagen går att bygga",
-        "Etiketten maintainer",
-        "Imagen dokumenterar port 80",
-        "Sidan visar Version 2.0",
-        ".dockerignore utesluter README.md",
-        "Vad punkten i docker build betyder",
-    ])
+        "Uppgift 1 · Dockerfile utgår från nginx:alpine",
+        "Uppgift 2 · Imagen går att bygga",
+        "Uppgift 1 · Etiketten maintainer",
+        "Uppgift 1 · Imagen dokumenterar port 80",
+        "Uppgift 3 · Sidan visar Version 2.0",
+        "Uppgift 5 · .dockerignore utesluter README.md",
+        "Fråga 1 · Vad punkten i docker build betyder",
+    ], ordning=[1, 3, 4, 2, 7, 5, 6])
     df = las_fil(o.mapp, "Dockerfile")
     if not df:
         o.satt(1, False, "Dockerfile saknas.")
@@ -345,12 +392,12 @@ def kontroll_06():
 
 def kontroll_07():
     o = Ovning("07", [
-        "default.conf kopierad ut ur containern",
-        "Öppna ett skal i containern webb",
-        "Följ loggarna i realtid",
-        "Kopiera en fil ut ur en container",
-        "Vad hände med ändringen",
-    ])
+        "Uppgift 6 · default.conf kopierad ut ur containern",
+        "Fråga 1 · Öppna ett skal i containern webb",
+        "Fråga 2 · Följ loggarna i realtid",
+        "Fråga 4 · Kopiera en fil ut ur en container",
+        "Fråga 3 · Vad hände med ändringen",
+    ], ordning=[2, 3, 5, 4, 1])
     conf = las_fil(o.mapp, "default.conf") or ""
     o.satt(1, "listen" in conf and "/usr/share/nginx/html" in conf,
            "Kopiera /etc/nginx/conf.d/default.conf från containern webb till den här mappen (uppgift 6).")
@@ -358,8 +405,8 @@ def kontroll_07():
     fraga(o, 2, 1, s, lambda t: ar_kommando(t, r" docker (container )?exec ", r" -it | -i -t | -ti ", r" webb ", r" (sh|bash|/bin/sh) "),
           "Ett kommando som öppnar sh interaktivt i containern webb.")
     fraga(o, 3, 2, s, lambda t: ar_kommando(t, r" docker (container )?logs ", r" (-f|--follow) ", r" webb "), "Vilken flagga gör att loggen följs?")
-    fraga(o, 4, 3, s, lambda t: ar_kommando(t, r" docker (container )?cp ", r" webb:/"), "Skriv kommandot du använde i uppgift 6.")
-    fraga(o, 5, 4, s, nagot_av("försv", "borta", "förlor", "tappa", "raderad", "togs bort", "finns inte", "nollst", "ny container"),
+    fraga(o, 4, 4, s, lambda t: ar_kommando(t, r" docker (container )?cp ", r" webb:/"), "Skriv kommandot du använde i uppgift 6.")
+    fraga(o, 5, 3, s, nagot_av("försv", "borta", "förlor", "tappa", "raderad", "togs bort", "finns inte", "nollst", "ny container"),
           "Förklara vad som hände med ändringen och varför.")
     return o
 
@@ -380,10 +427,12 @@ def kontroll_08():
         with Miljo("08") as m:
             tagg = m.bygg(o.mapp)
             kod, ut = docker("run", "--rm", "--label", "kursappen.kontroll=1", tagg, "nginx", "-t", timeout=60)
-            o.satt(1, kod == 0, "nginx -t hittade fel: " + sista_rad(ut))
             if kod != 0:
+                o.satt(1, False, "nginx -t hittade fel: " + sista_rad(ut))
                 o.resten("Rätta felet i default.conf först (uppgift 1).")
                 return o
+            # Mallen är redan giltig: uppgift 1 räknas först när något av det nya fungerar.
+            o.satt(1, False, "Konfigurationen är giltig, men inget av det nya fungerar än. Börja med /health.")
             namn = m.kor(tagg, alias="webb")
             vard = f"http://{m.adress(namn, 'webb')}"
             vanta(lambda: hamta(vard + "/").status, 20)
@@ -402,6 +451,8 @@ def kontroll_08():
                    f"Svaret var {r.status}, men inte din html/404.html. Behövs error_page?")
             r = hamta(vard + "/")
             o.satt(6, r.huvud.get("x-kurs", "").strip() == "docker", "Svaret saknar headern X-Kurs: docker.")
+            if any(o.resultat[i][0] for i in range(2, 7)):
+                o.satt(1, True)
     except Fel as fel:
         o.resten(str(fel))
     return o
@@ -428,15 +479,15 @@ def kontroll_09():
         "klient når webb via namnet",
         "klient når inte api",
         "webb når api",
-        "Användbara adresser i ett /24",
-        "Gatewayen i framsida",
-        "Varför klient inte når api",
-        "DNS-servern i containrarna",
-    ])
+        "Fråga 2 · Användbara adresser i ett /24",
+        "Fråga 3 · Gatewayen i framsida",
+        "Fråga 1 · Varför klient inte når api",
+        "Fråga 4 · DNS-servern i containrarna",
+    ], ordning=[1, 2, 3, 4, 5, 6, 7, 8, 11, 9, 10, 12])
     s = las_svar(o.mapp)
-    fraga(o, 9, 1, s, facit("2ac6240c6f6ce624"), "2⁸ adresser, minus nätverks- och broadcastadressen." + SKRIV_BARA)
-    fraga(o, 10, 2, s, facit("fa673cd33375c3c7"), "Läs Gateway i docker network inspect." + SKRIV_BARA)
-    fraga(o, 11, 3, s, nagot_av("nätverk", "natverk", "network", "subnät", "subnat"), "Tänk på vilka nätverk de två containrarna ligger i.")
+    fraga(o, 9, 2, s, facit("2ac6240c6f6ce624"), "2⁸ adresser, minus nätverks- och broadcastadressen." + SKRIV_BARA)
+    fraga(o, 10, 3, s, facit("fa673cd33375c3c7"), "Läs Gateway i docker network inspect." + SKRIV_BARA)
+    fraga(o, 11, 1, s, nagot_av("nätverk", "natverk", "network", "subnät", "subnat"), "Tänk på vilka nätverk de två containrarna ligger i.")
     fraga(o, 12, 4, s, facit("76378a786af49369"), "Läs /etc/resolv.conf inne i en container." + SKRIV_BARA)
     try:
         kraver_docker()
@@ -522,10 +573,12 @@ def kontroll_11():
         "Chatten fungerar genom nginx",
         "Chattövning 18: servern loggar anslutningar",
         "Chattövning 19: historik",
-        "Vem översätter namnet chattserver",
-        "Varför containern utanför nätverket inte hittar klient1",
-        "Statuskoden direkt mot servern",
-        "Statuskoden när proxy_pass har fel port",
+        "Fråga 1 · Vem översätter namnet chattserver",
+        "Fråga 2 · Varför containern utanför nätverket inte hittar klient1",
+        "Fråga 3 · Statuskoden direkt mot servern",
+        "Fråga 4 · Statuskoden när proxy_pass har fel port",
+        "Bild: WebSocket-anslutningen (chattövning 2)",
+        "Bild: meddelandets väg (chattövning 2)",
     ])
     index = las_fil(CHATT, "klient", "index.html") or ""
     h1 = re.search(r"<h1[^>]*>(.*?)</h1>", index, re.S | re.I)
@@ -538,6 +591,8 @@ def kontroll_11():
     fraga(o, 11, 2, s, nagot_av("nätverk", "natverk", "network"), "Tänk på vilket nätverk containrarna ligger i.")
     fraga(o, 12, 3, s, nagot_av("426"), "Skriv statuskoden (tre siffror).")
     fraga(o, 13, 4, s, nagot_av("502"), "Skriv statuskoden (tre siffror).")
+    bild(o, 14, os.path.join(ROT, OVNINGAR["11"][0]), "chattovning-02-websocket")
+    bild(o, 15, os.path.join(ROT, OVNINGAR["11"][0]), "chattovning-02-meddelandets-vag")
     try:
         kraver_docker()
         config = compose_config(CHATT)
@@ -604,7 +659,7 @@ def kontroll_12():
         "Servern avvisar för stora bilder",
         "Emojierna finns kvar efter omstart (volym)",
         "nginx serverar ritade emojis från den delade volymen",
-        "Varför inte innerHTML",
+        "Uppgift 10 · Varför inte innerHTML (fråga 1)",
     ])
     mapp = os.path.join(CHATT, "klient", "emojis")
     lista = json_eller_none(las_fil(mapp, "emojis.json") or "")
@@ -940,13 +995,15 @@ def kontroll_15():
         "Datakällan Prometheus fungerar",
         "Dashboarden Nginx har minst två paneler",
         "En panel visar anrop per sekund",
+        "Bild: dashboarden Nginx",
     ])
+    bild(o, 7, o.mapp, "dashboard-nginx")
     try:
         kraver_docker()
         config = compose_config(o.mapp)
         gnamn, graf = hitta_tjanst(config, "grafana/grafana")
         if not graf:
-            o.resten("Lägg till tjänsten grafana med image grafana/grafana.")
+            o.fel(range(1, 7), "Lägg till tjänsten grafana med image grafana/grafana.")
             return o
         o.satt(1, ("3000", 3000) in publicerade(graf), "grafana ska publicera port 3000.")
         anv = grafana_inloggning(graf)
@@ -973,7 +1030,7 @@ def kontroll_15():
                 o.satt(6, any(re.search(r"rate\s*\(\s*nginx_http_requests_total", uttryck(x)) for x in p),
                        "Ingen panel använder rate(nginx_http_requests_total[...]).")
     except Fel as fel:
-        o.resten(str(fel))
+        o.fel(range(1, 7), str(fel))
     return o
 
 
@@ -995,8 +1052,10 @@ def kontroll_16():
         "Dashboarden Chatten har minst fyra paneler",
         "Slutsatser: alla frågor besvarade",
         f"Slutsatser: minst {MIN_ORD} ord per svar",
+        "Bilder: Grafana under scenario A, B och C",
     ])
     _kontrollera_slutsatser(o)
+    _scenariobilder(o)
     try:
         kraver_docker()
         config = compose_config(o.mapp)
@@ -1075,6 +1134,11 @@ def kontroll_16():
     return o
 
 
+def _scenariobilder(o):
+    saknas = [f for f in (bildfel(o.mapp, f"scenario-{s}") for s in ("a", "b", "c")) if f]
+    o.satt(11, not saknas, " ".join(saknas))
+
+
 def _serverport():
     conf = las_fil(CHATT, "klient", "default.conf") or ""
     m = re.search(r"proxy_pass\s+http://chattserver:(\d+)", conf)
@@ -1087,6 +1151,7 @@ def _kontrollera_slutsatser(o):
     svar = {}
     for i in range(1, len(delar) - 1, 2):
         stycke = re.sub(r"<!--.*?-->", "", delar[i + 1], flags=re.S)
+        stycke = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", stycke)  # bilderna räknas inte som ord
         stycke = "\n".join(r for r in stycke.splitlines() if not r.strip().startswith(">"))
         svar[int(delar[i])] = stycke.strip()
     besvarade = [n for n in range(1, SLUTSATS_FRAGOR + 1) if len(svar.get(n, "").split()) > 0]
@@ -1432,11 +1497,15 @@ def kor(nummer):
     for nr in nummer:
         if not os.path.isdir(os.path.join(ROT, OVNINGAR[nr][0])):
             continue
+        Ovning.senaste = None
         try:
             o = KONTROLLER[nr]()
         except InfraFel as fel:
+            # Docker svarar inte: det som redan är kontrollerat (svar, filer, bilder) gäller ändå,
+            # resten markeras med ⏸ (Kursappen behåller då förra resultatet för dem)
             resultat["avbrutna"][nr] = str(fel)
-            o = Ovning(nr, [])
+            o = Ovning.senaste if Ovning.senaste is not None and Ovning.senaste.nr == nr else Ovning(nr, [])
+            o.resten(f"⏸ {fel}")
         except Exception as fel:  # en bugg i kontrollen ska inte stoppa de andra övningarna
             resultat["avbrutna"][nr] = f"Kontrollen kraschade: {type(fel).__name__}: {fel}"
             o = Ovning(nr, [])
@@ -1451,7 +1520,7 @@ def progression(resultat):
         g, n = per.get(t["nr"], (0, 0))
         per[t["nr"]] = (g + t["ok"], n + 1)
     for nr in resultat.get("avbrutna", {}):
-        per.setdefault(nr, (0, 0))
+        per.setdefault(nr, (0, 0))  # inga uppgifter alls: visas som "bygg"
     g = sum(v[0] for v in per.values())
     n = sum(v[1] for v in per.values())
     return f"{g}/{n} " + " ".join(f"{nr}:{a}/{b}" if b else f"{nr}:bygg" for nr, (a, b) in sorted(per.items()))
@@ -1487,6 +1556,20 @@ def sammanfattning(resultat):
     return "\n".join(rader)
 
 
+def detaljer(resultat):
+    """Varje uppgift med namn, ok och meddelande, per övning. Lärarpanelen läser det från en check run."""
+    ovningar = {}
+    for t in resultat["tester"]:
+        nr = t["nr"]
+        o = ovningar.setdefault(nr, {"nr": nr, "namn": OVNINGAR.get(nr, ("", ""))[1], "tester": []})
+        namn = t["namn"][len(nr) + 3:] if t["namn"].startswith(nr + " · ") else t["namn"]
+        o["tester"].append({"namn": namn, "ok": bool(t["ok"]), "meddelande": "" if t["ok"] else (t["meddelande"] or "")[:300]})
+    for nr, fel in resultat.get("avbrutna", {}).items():
+        o = ovningar.setdefault(nr, {"nr": nr, "namn": OVNINGAR.get(nr, ("", ""))[1], "tester": []})
+        o["fel"] = fel[:300]
+    return {"v": 1, "kurs": "docker", "ovningar": [ovningar[n] for n in sorted(ovningar)]}
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("ovningar", nargs="*", help="övningsnummer, t.ex. 03 06 (tomt = alla)")
@@ -1494,12 +1577,15 @@ def main():
     p.add_argument("--progression", metavar="JSON", help="skriv progressionsraden från en resultatfil")
     p.add_argument("--sammanfattning", metavar="JSON", help="skriv en tabell från en resultatfil")
     p.add_argument("--statusar", metavar="JSON", help="skriv GitHub-statusarna (namn TAB text), en per rad")
+    p.add_argument("--detaljer", metavar="JSON", help="skriv alla uppgifter med meddelanden som JSON (för lärarpanelen)")
     p.add_argument("--stada", action="store_true", help="ta bort rester från kontroller som avbröts")
     a = p.parse_args()
-    if a.progression or a.sammanfattning or a.statusar:
-        with open(a.progression or a.sammanfattning or a.statusar, encoding="utf-8") as f:
+    if a.progression or a.sammanfattning or a.statusar or a.detaljer:
+        with open(a.progression or a.sammanfattning or a.statusar or a.detaljer, encoding="utf-8") as f:
             r = json.load(f)
-        if a.statusar:
+        if a.detaljer:
+            print(json.dumps(detaljer(r), ensure_ascii=False))
+        elif a.statusar:
             for namn, text in statusar(r):
                 print(f"{namn}\t{text}")
         else:

@@ -19,10 +19,11 @@ Gör stegen **i ordning**, en gång. Det tar ungefär 20 minuter. Fastnar du, se
 | Ett **GitHub-konto** | github.com → *Sign up* | – |
 | **Git** | git-scm.com/downloads (eller `winget install Git.Git`) | `git --version` |
 | **Docker Desktop** | docker.com/products/docker-desktop | `docker version` ska visa både *Client* och *Server* |
-| **Python 3.10 eller senare** (för Kursappen) | `winget install Python.Python.3.13`, eller python.org (kryssa i *Add python.exe to PATH*) | `py --version` eller `python --version` |
 | **VS Code** | code.visualstudio.com | – |
 
 Öppna **PowerShell**: tryck på Windows-tangenten, skriv `powershell` och tryck Enter.
+
+Kursappen behöver ingen Python på datorn: den körs i Docker. Python behöver du först i övning 17–19 (se där).
 
 > **Docker Desktop måste vara igång** när du arbetar. Valen i aktivitetsfältet ska vara stilla (inte animerad).
 
@@ -73,11 +74,18 @@ git config --global user.email "din-epost@exempel.se"
 ### Steg 6: Installera Kursappen
 
 Dubbelklicka på **`installera.cmd`** i repomappen (eller skriv `.\installera.cmd` i PowerShell).
-Första gången tar det någon minut. Då får du programmet **Kursappen Docker** i Start-menyn och på skrivbordet,
+Första gången tar det någon minut: den startar Docker Desktop om det behövs och bygger Kursappens container.
+Det enda som behövs är Docker Desktop och git, ingen Python. Då får du programmet **Kursappen Docker** i Start-menyn och på skrivbordet,
 och den öppnas på **http://localhost:5283**.
 
 Kursappen kontrollerar dina övningar **varje gång du sparar** och visar hur du ligger till. Där läser du också
 README, guiderna och övningarna, med en meny och sökning. Kursappen är din egen: den skickar inget till läraren.
+
+**Kursappen sparar och pushar åt dig.** När du har sparat och varit stilla en och en halv minut gör den en commit
+(`Autosparat av Kursappen …`) och pushar till din fork, högst var fjärde minut. Då rättas ditt arbete och läraren ser din
+progression, även om du glömmer att pusha. Den hämtar också lärarens nya övningar av sig själv (dina svar vinner vid krock).
+Kursappen startar med Windows. Du kan fortfarande committa och pusha själv, med egna meddelanden.
+Står det en röd ruta om push: kör `git push` en gång i terminalen och logga in på GitHub.
 
 ### Steg 7: Sätt igång
 
@@ -99,8 +107,10 @@ code .
 | Docker Desktop vill ha WSL | Följ instruktionen i Docker Desktop, eller kör `wsl --install` som administratör och starta om datorn |
 | `git push` ger `403`, eller Kursappen visar en röd ruta om lärarens repo | Du har klonat lärarens repo i stället för din fork. Ditt arbete finns kvar. Koppla om (byt `DITT-NAMN`):<br>`git remote set-url origin https://github.com/DITT-NAMN/learn-docker-with-oskar.git`<br>`git remote add upstream https://github.com/OskarRayFrayssinet/learn-docker-with-oskar.git`<br>`git push -u origin main` |
 | `git push` nämner `workflow` och `scope` | Logga in igen: `cmdkey /delete:git:https://github.com` och sedan `git push`. Välj inloggning i webbläsaren |
-| `installera.cmd` hittar inte Python | Installera Python (steg 0), **starta om PowerShell** och kör `installera.cmd` igen |
+| `installera.cmd`: *Kursappen kunde inte starta* | Är Docker Desktop igång? Kör `docker logs kursappen-docker` och visa läraren |
+| `python` känns inte igen (övning 17–19) | Installera Python: `winget install -e --id Python.Python.3.13`, och öppna ett **nytt** PowerShell-fönster |
 | Kursappen öppnas inte | Starta den med `.\dashboard.cmd`. Då syns ett fönster med felet |
+| Grönt i Kursappen men rött på GitHub | Har du sparat alla filer och gjort `git add .` innan commit? Kör `git status` |
 | Kursappen säger *Docker svarar inte* | Starta Docker Desktop. Kursappen fortsätter av sig själv |
 | `port is already allocated` | En annan container använder porten: `docker ps`, sedan `docker rm -f NAMN` |
 | Annat | [Felsökning](guider/felsokning.md), fråga en kompis, räck upp handen |
@@ -116,15 +126,41 @@ code .
 
 ```powershell
 cd C:\github-repos\learn-docker-with-oskar
-git pull --no-rebase --no-edit upstream main    # 1. hämta nytt från läraren
+.\uppdatera.cmd                                 # 1. hämta nytt från läraren
 code .                                          # 2. öppna i VS Code
 # ... jobba, Kursappen (http://localhost:5283) visar dina resultat när du sparar ...
-git add .                                       # 3. välj alla ändringar
-git commit -m "Gjort övning 05"                 # 4. spara en version
-git push                                        # 5. skicka in, rättningen startar
+.\testa.cmd 05                                  # 3. testa själv innan du pushar
+git add .                                       # 4. välj alla ändringar
+git commit -m "Gjort övning 05"                 # 5. spara en version
+git push                                        # 6. skicka in, rättningen startar
 ```
 
 Rättningen på GitHub syns under fliken **Actions** i din fork. Klicka på den senaste körningen för en tabell med alla uppgifter.
+
+## Testa själv innan du pushar
+
+Autorättningen på GitHub tar några minuter. Testa därför själv först. Alla tre sätten nedan kör **samma kontroller**
+som autorättningen, så blir det grönt hos dig blir det grönt på GitHub.
+
+| Sätt | Så här | När |
+|---|---|---|
+| **Kursappen** | Låt den vara igång (http://localhost:5283). Den kontrollerar övningen varje gång du sparar en fil | Hela tiden medan du jobbar |
+| **`testa.cmd`** | `.\testa.cmd 05` i repomappen. Skriver ✅ eller ❌ för varje uppgift, med en förklaring | Innan du pushar. `.\testa.cmd 05 06` testar flera, `.\testa.cmd` alla (tar en stund) |
+| **`prova.py`** (övning 17–18) | `python prova.py` i övningens mapp. Kör dina funktioner och visar `RÄTT` eller `FEL` | Medan du skriver Python-koden |
+
+```
+PS C:\github-repos\learn-docker-with-oskar> .\testa.cmd 05
+Kontrollerar övning 05 ...
+
+✅ 05 · Fråga 1 · Kommandot med volym
+✅ 05 · Fråga 1 · Volymen är skrivskyddad (:ro)
+❌ 05 · Uppgift 2 · Egen rubrik i index.html
+     Byt texten i <h1> mot en egen rubrik.
+...
+```
+
+Svarsfrågorna (`svar.txt`) kontrolleras direkt. Uppgifter med containrar tar längre tid, eftersom kontrollen startar
+egna kopior av dina containrar. Dina egna containrar påverkas inte. Docker Desktop måste vara igång.
 
 ---
 
@@ -185,13 +221,36 @@ git fetch upstream
 git log --oneline HEAD..upstream/main
 ```
 
-**Hämta:** committa ditt eget arbete först.
+**Hämta:** kör i repomappen
 
 ```powershell
-git add .
-git commit -m "Mitt arbete"
-git pull --no-rebase --no-edit upstream main
-git push
+.\uppdatera.cmd
 ```
 
-Kursappen startar om av sig själv om läraren har uppdaterat den. Står det `CONFLICT`: räck upp handen.
+**Saknar du `uppdatera.cmd`?** Då är ditt repo från kursens början. Kör en gång i PowerShell, i repomappen:
+
+```powershell
+git add -A; git commit -qm "Mitt arbete"; git pull --no-rebase --no-edit -X ours https://github.com/OskarRayFrayssinet/learn-docker-with-oskar.git main; .\installera.cmd
+```
+
+Sedan räcker det att dubbelklicka på `uppdatera.cmd` eller `installera.cmd`. Båda sparar ditt arbete, hämtar lärarens
+senaste version och installerar Kursappen om det behövs.
+
+Skriptet sparar ditt arbete (commit), hämtar lärarens ändringar, slår ihop och pushar. Har både du och läraren ändrat
+samma rader, t.ex. i `svar.txt` eller `slutsatser.md`, **behålls dina rader**, så det blir aldrig `CONFLICT`.
+Har du fastnat i en gammal konflikt avbryter skriptet den först. Kursappen startar om av sig själv om läraren har uppdaterat den.
+
+> ⚠️ **Använd inte knappen Sync fork på GitHub.** Har både du och läraren ändrat samma fil erbjuder den
+> *Discard commits* (raderar ditt arbete) eller *Open pull request* (skickar dina svar till läraren). Tryck på ingen av dem.
+> Kör `.\uppdatera.cmd` i stället.
+
+<details><summary>Samma sak för hand</summary>
+
+```powershell
+git merge --abort                                         # bara om du har fastnat i en konflikt
+git add .
+git commit -m "Mitt arbete"
+git pull --no-rebase --no-edit -X ours upstream main      # -X ours: dina rader vinner vid krock
+git push
+```
+</details>

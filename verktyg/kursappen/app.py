@@ -2,7 +2,10 @@
 
   - bevakar elevens filer och kör kontrollerna för den övning som ändrats
   - visar resultatet på http://localhost:5283 och uppdateras av sig själv
-  - hittar lärarpanelen i klassrummet, skickar progressionen dit och tar emot exit tickets
+  - visar kursens innehåll (README, guider och övningar) så att det är lätt att läsa och hitta
+  - är bara elevens egen: den skickar ingenting till läraren (läraren ser det som är pushat till GitHub)
+  - sparar (commit) och pushar elevens arbete av sig själv, så att autorättningen och läraren
+    ser progressionen utan att eleven behöver komma ihåg att pusha
 
 Installera:  installera.cmd i repots rotmapp (ikon i Start-menyn och på skrivbordet)
 Kör direkt:  dashboard.cmd i repots rotmapp
@@ -16,8 +19,9 @@ själv), eftersom de måste kunna nå de testcontainrar de startar.
 Elevens inställningar sparas i %APPDATA%\\KursappenDocker (macOS/Linux: ~/.config/KursappenDocker).
 Bara Pythons standardbibliotek används.
 
-Val:  --inte-oppna   öppna inte webbläsaren
+Val:  --inte-oppna   öppna inte webbläsaren (används när appen startar med Windows)
       --bygg         bygg bara kontroll-imagen (används av installera.cmd)
+      --testa 05 06  kör kontrollerna en gång och skriv resultatet (används av testa.cmd)
 """
 import hashlib
 import importlib
@@ -127,7 +131,9 @@ class Installningar:
         self.spara()
 
     def spara(self):
-        skriv_json(self.FIL, {"id": self.id, "namn": self.namn, "lararpanel": self.lararpanel})
+        d = las_json(self.FIL, {})
+        d.update({"id": self.id, "namn": self.namn, "lararpanel": self.lararpanel})
+        skriv_json(self.FIL, d)
 
 
 def git_config():
@@ -343,8 +349,11 @@ class Kontrollerare:
                 r = {"tester": [], "avbrutna": {nr: "Kontrollen kunde inte köras: " + " ".join(ut.strip().splitlines()[-2:])[:300]}}
         gammalt = self.resultat.get(nr, {})
         if nr in r.get("avbrutna", {}):
-            # Docker är inte igång e.d.: behåll senaste resultat, men visa varför
-            self.resultat[nr] = {**gammalt, "avbruten": r["avbrutna"][nr], "tid": time.strftime("%H:%M")}
+            # Docker är inte igång e.d.: det som kunde kontrolleras gäller, resten behåller förra resultatet
+            forra = {x["namn"]: x for x in gammalt.get("tester", [])}
+            tester = [forra.get(x["namn"], x) if x["meddelande"].startswith("⏸") else x for x in r["tester"]]
+            self.resultat[nr] = {**gammalt, "tester": tester or gammalt.get("tester", []),
+                                 "avbruten": r["avbrutna"][nr], "tid": time.strftime("%H:%M")}
         else:
             self.resultat[nr] = {"tester": r["tester"], "avbruten": None, "tid": time.strftime("%H:%M"), "signatur": sig}
         skriv_json(self.CACHE, self.resultat)
@@ -365,7 +374,8 @@ class Kontrollerare:
                              "tid": r.get("tid"), "avbruten": r.get("avbruten"), "tester": tester,
                              "kors": self.kor == nr, "iKo": nr in self.ko})
         return {"elev": elevnamn(), "git": git_lage(), "docker": self.docker_ok, "godkanda": g_alla, "totalt": t_alla,
-                "nasta": nasta, "ovningar": ovningar, "kor": self.kor, "nyVersion": ny_version()}
+                "nasta": nasta, "ovningar": ovningar, "kor": self.kor, "nyVersion": ny_version(),
+                "autopush": AUTOPUSH.lage()}
 
     def meddela(self):
         HANDELSER.skicka("status", self.status())
@@ -408,11 +418,165 @@ def bevaka():
                 if re.match(r"^\d\d-", n):
                     nummer.add(n[:2])
                 nummer.update(BEROENDEN.get(n, []))
+            if andrade:
+                AUTOPUSH.andrat()
             if nummer:
                 time.sleep(1.2)  # vänta tills eleven har sparat klart
                 KONTROLL.kolla(sorted(nummer))
         senast = tider
         time.sleep(2)
+
+
+# --------------------------------------------------------------------------- autopush
+
+# Filer som läraren äger: efter en hämtning är de alltid exakt lärarens version (elevens svar och kod rörs inte)
+LARARENS_FILER = ["verktyg", ".github", "guider", "README.md", "COMMANDS.md", "installera.cmd", "avinstallera.cmd",
+                  "dashboard.cmd", "dashboard.sh", "testa.cmd", "testa.sh", "uppdatera.cmd", "uppdatera.sh",
+                  ".gitattributes", ".gitignore", ":(glob)*/README.md", ":(glob)*/bilder/README.md"]
+
+
+class Autopush:
+    """Committar och pushar elevens arbete av sig själv till elevens fork.
+
+    När eleven har sparat något och sedan varit stilla i LUGN sekunder görs en commit och en push,
+    högst en gång var INTERVALL sekund. Varje push startar autorättningen på GitHub, och läraren ser
+    progressionen i Lärarpanelen. Pushar aldrig till lärarens repo och rör inget mitt i en merge.
+    Hämtar också lärarens nya commits (upstream) och slår ihop dem. Där både eleven och läraren har
+    ändrat samma rader vinner elevens rader, precis som i uppdatera.cmd.
+    Stängs av med "autopush": false i installningar.json.
+    """
+    LUGN = 90
+    INTERVALL = 240
+
+    def __init__(self):
+        self.senast_andrat = 0.0
+        self.senast_forsok = 0.0
+        self.senast_pushat = None
+        self.lage_ = "vantar"
+        self.meddelande = ""
+        self.knuff = threading.Event()
+
+    def andrat(self):
+        self.senast_andrat = time.time()
+
+    def lage(self):
+        if I_DOCKER:
+            # bakgrund.ps1 på datorn pushar (med elevens inloggning) och skriver hur det gick
+            d = las_json(os.path.join(DATA, "autopush.json"), {})
+            return {"lage": d.get("lage", "vantar"), "meddelande": d.get("meddelande", ""), "senast": d.get("senast")}
+        return {"lage": self.lage_, "meddelande": self.meddelande, "senast": self.senast_pushat}
+
+    @staticmethod
+    def git(*argument, timeout=120):
+        miljo = dict(os.environ, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never", LC_ALL="C")
+        try:
+            p = subprocess.run(["git", "-C", KURS, *argument], capture_output=True, text=True, encoding="utf-8",
+                               errors="replace", timeout=timeout, env=miljo, **DOLT)
+            return p.returncode, ((p.stdout or "") + (p.stderr or "")).strip()
+        except FileNotFoundError:
+            return 127, "git är inte installerat."
+        except subprocess.TimeoutExpired:
+            return 124, f"git {argument[0]} tog för lång tid."
+
+    def satt(self, lage, meddelande=""):
+        if (lage, meddelande) != (self.lage_, self.meddelande):
+            self.lage_, self.meddelande = lage, meddelande
+            KONTROLL.meddela()
+
+    def loop(self):
+        time.sleep(20)
+        while True:
+            try:
+                self.forsok()
+            except Exception as fel:  # aldrig krascha appen för en push
+                print("autopush:", fel)
+            self.knuff.wait(30)
+            self.knuff.clear()
+
+    def forsok(self):
+        if las_json(Installningar.FIL, {}).get("autopush") is False:
+            return self.satt("av", "Autopush är avstängd.")
+        lage = git_lage()
+        if not lage["origin"]:
+            return self.satt("fel", "Repot saknar origin. Har du klonat din fork?")
+        if lage["originFel"]:
+            return self.satt("fel", "origin pekar på lärarens repo. Se den röda rutan.")
+        gitmapp = os.path.join(KURS, ".git")
+        if any(os.path.exists(os.path.join(gitmapp, f)) for f in ("MERGE_HEAD", "rebase-merge", "rebase-apply", "CHERRY_PICK_HEAD")):
+            return self.satt("vantar", "Väntar: en merge pågår. Kör uppdatera.cmd eller avsluta mergen.")
+        kod, gren = self.git("symbolic-ref", "--short", "-q", "HEAD")
+        if kod != 0 or not gren:
+            return self.satt("vantar", "Väntar: du står inte på en gren (detached HEAD).")
+        nu = time.time()
+        if nu - self.senast_andrat < self.LUGN or nu - self.senast_forsok < self.INTERVALL:
+            return
+        kod, andringar = self.git("status", "--porcelain")
+        if kod != 0:
+            return self.satt("fel", "git status: " + andringar[-200:])
+        kod, foran = self.git("rev-list", "--count", f"origin/{gren}..HEAD")
+        har_osparat = bool(andringar)
+        har_opushat = kod != 0 or (foran.isdigit() and int(foran) > 0)
+        nytt_fran_lararen = False
+        if lage["upstream"] and nu - getattr(self, "senast_hamtat", 0) > self.INTERVALL:
+            self.senast_hamtat = nu
+            if self.git("fetch", "-q", "upstream")[0] == 0:
+                kod, nya = self.git("rev-list", "--count", f"HEAD..upstream/{gren}")
+                nytt_fran_lararen = kod == 0 and nya.isdigit() and int(nya) > 0
+        if not har_osparat and not har_opushat and not nytt_fran_lararen:
+            if self.lage_ not in ("ok",):
+                self.satt("ok", "Allt är pushat.")
+            return
+        self.senast_forsok = nu
+        if har_osparat:
+            self.git("add", "-A")
+            identitet = []
+            if self.git("config", "user.email")[0] != 0:
+                identitet = ["-c", f"user.name={elevnamn()}", "-c", f"user.email={lage['origin']}@users.noreply.github.com"]
+            kod, ut = self.git(*identitet, "commit", "-q", "-m", f"Autosparat av Kursappen {time.strftime('%Y-%m-%d %H:%M')}")
+            if kod != 0 and "nothing to commit" not in ut:
+                return self.satt("fel", "Kunde inte committa: " + ut[-200:])
+        if nytt_fran_lararen and not self.hamta_fran_lararen(gren):
+            return
+        kod, ut = self.git("push", "-q", "origin", f"HEAD:{gren}")
+        if kod != 0 and ("rejected" in ut or "fetch first" in ut or "non-fast-forward" in ut):
+            # GitHub har commits som inte finns här (t.ex. pushat från en annan dator): slå ihop, dina rader vinner
+            self.git("pull", "-q", "--no-rebase", "--no-edit", "-X", "ours", "origin", gren)
+            kod, ut = self.git("push", "-q", "origin", f"HEAD:{gren}")
+        if kod != 0:
+            if "Authentication" in ut or "could not read Username" in ut or "terminal prompts disabled" in ut or "403" in ut:
+                return self.satt("fel", "Kursappen får inte pusha åt dig än. Kör git push en gång i terminalen och logga in.")
+            return self.satt("fel", "Push misslyckades: " + ut.splitlines()[-1][:200] if ut else "Push misslyckades.")
+        self.senast_pushat = time.strftime("%H:%M")
+        self.satt("ok", f"Pushat {self.senast_pushat}. Läraren ser din progression om några minuter.")
+
+
+    def hamta_fran_lararen(self, gren):
+        """Slår ihop lärarens nya commits. Dina rader vinner vid krock. Avbryter om det inte går."""
+        kod, ut = self.git("merge", "-q", "--no-edit", "-X", "ours", "-m", "Uppdatering från läraren", f"upstream/{gren}")
+        if kod != 0:
+            # kvarvarande krockar, t.ex. en fil som den ena har tagit bort: behåll din version om den finns
+            _, filer = self.git("diff", "--name-only", "--diff-filter=U")
+            for fil in filer.splitlines():
+                if self.git("checkout", "--ours", "--", fil)[0] == 0 and os.path.exists(os.path.join(KURS, fil)):
+                    self.git("add", "--", fil)
+                else:
+                    self.git("checkout", "--theirs", "--", fil)
+                    self.git("add", "-A", "--", fil)
+            kod, ut = self.git("commit", "-q", "--no-edit")
+            if kod != 0:
+                self.git("merge", "--abort")
+                self.satt("fel", "Lärarens uppdatering gick inte att slå ihop. Kör uppdatera.cmd.")
+                return False
+        # Lärarens filer ska vara exakt lärarens version (en sammanslagning kan annars ge en blandning)
+        self.git("checkout", f"upstream/{gren}", "--", *LARARENS_FILER)
+        self.git("add", "-A", "--", *LARARENS_FILER)
+        if self.git("diff", "--cached", "--quiet")[0] != 0:
+            self.git("commit", "-q", "-m", "Lärarens filer som läraren har dem")
+        print("autopush: hämtade lärarens uppdatering")
+        return True
+
+
+AUTOPUSH = Autopush()
 
 
 # --------------------------------------------------------------------------- lärarpanelen
@@ -669,6 +833,75 @@ class Webb(BaseHTTPRequestHandler):
             HANDELSER.bort(q)
 
 
+def autostart():
+    """Lägger Kursappen i Windows autostart (en gång), så att den alltid är igång och kan pusha."""
+    if os.name != "nt" or las_json(Installningar.FIL, {}).get("autostart") is False:
+        return
+    mapp = os.path.join(os.environ.get("APPDATA", ""), "Microsoft", "Windows", "Start Menu", "Programs", "Startup")
+    fil = os.path.join(mapp, "Kursappen Docker.lnk")
+    if not os.path.isdir(mapp) or os.path.exists(fil):
+        return
+    pythonw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
+    if not os.path.exists(pythonw):
+        return
+    app = os.path.abspath(__file__)
+    skript = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:KA_FIL);"
+              "$s.TargetPath=$env:KA_PY;$s.Arguments='\"'+$env:KA_APP+'\" --inte-oppna';"
+              "$s.WorkingDirectory=$env:KA_KURS;$s.Save()")
+    try:
+        kodad = __import__("base64").b64encode(skript.encode("utf-16-le")).decode()
+        subprocess.run(["powershell", "-NoProfile", "-EncodedCommand", kodad], timeout=30, capture_output=True,
+                       env=dict(os.environ, KA_FIL=fil, KA_PY=pythonw, KA_APP=app, KA_KURS=KURS), **DOLT)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
+FILTYPER = {".md": "text/markdown; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+            ".gif": "image/gif", ".webp": "image/webp", ".svg": "image/svg+xml",
+            **{e: "text/plain; charset=utf-8" for e in (".txt", ".py", ".yaml", ".yml", ".conf", ".json", ".js", ".html",
+                                                        ".css", ".sh", ".cmd", ".ps1", ".ini", ".toml", "")}}
+
+
+def rubrik(fil, standard):
+    """Första raden som börjar med '# ' i en markdown-fil."""
+    try:
+        with open(fil, encoding="utf-8", errors="replace") as f:
+            for rad in f:
+                if rad.startswith("# "):
+                    return rad[2:].strip()
+    except OSError:
+        pass
+    return standard
+
+
+def innehall():
+    """Kursens innehåll för läsningen i appen: README, guider och övningar i ordning."""
+    guider = []
+    gmapp = os.path.join(KURS, "guider")
+    if os.path.isdir(gmapp):
+        # Samma ordning som i guider/README.md, resten i bokstavsordning
+        try:
+            with open(os.path.join(gmapp, "README.md"), encoding="utf-8") as f:
+                ordning = re.findall(r"\(([\w-]+\.md)\)", f.read())
+        except OSError:
+            ordning = []
+        for namn in sorted(os.listdir(gmapp), key=lambda n: (ordning.index(n) if n in ordning else 999, n)):
+            if namn.endswith(".md") and namn != "README.md":
+                guider.append({"fil": f"guider/{namn}", "titel": rubrik(os.path.join(gmapp, namn), namn[:-3])})
+    ovningar = []
+    for nr, mapp, namn in KONTROLL.ovningar():
+        readme = f"{mapp}/README.md"
+        ovningar.append({"nr": nr, "mapp": mapp, "namn": namn,
+                         "readme": readme if os.path.isfile(os.path.join(KURS, readme)) else None})
+    extra = []
+    if os.path.isfile(os.path.join(KURS, "chatt", "README.md")):
+        extra.append({"fil": "chatt/README.md", "titel": "Chatten (övningarna i chatt/)"})
+    for fil in ("COMMANDS.md",):
+        if os.path.isfile(os.path.join(KURS, fil)):
+            extra.append({"fil": fil, "titel": rubrik(os.path.join(KURS, fil), fil)})
+    return {"readme": "README.md", "guider": guider, "ovningar": ovningar, "extra": extra}
+
+
 def redan_igang():
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/api/status", timeout=1) as r:
@@ -694,6 +927,21 @@ def lamna_over_till_docker():
 
 def main():
     adress = f"http://localhost:{PORT}/"
+    if os.name == "nt" and not I_DOCKER and "--testa" not in sys.argv and lamna_over_till_docker():
+        return
+    if "--testa" in sys.argv:
+        # Samma kontroller som Kursappen och autorättningen på GitHub, en gång, i terminalen
+        nummer = [a for a in sys.argv[sys.argv.index("--testa") + 1:] if not a.startswith("--")]
+        if docker("version", "--format", "{{.Server.Version}}", timeout=20)[0] != 0:
+            print("Docker svarar inte. Starta Docker Desktop och försök igen.")
+            sys.exit(1)
+        fel = bygg_kontrollimage(visa=True)
+        if fel:
+            print(fel)
+            sys.exit(1)
+        print("Kontrollerar " + (", ".join(f"övning {n}" for n in nummer) if nummer else "alla övningar") + " ...\n")
+        sys.exit(subprocess.call(["docker", "run", "--rm", "-v", f"{KURS}:/kurs", "-v", "/var/run/docker.sock:/var/run/docker.sock",
+                                  kontrollimage(), "python", "/kurs/verktyg/kontroll/kontroll.py", *nummer]))
     if "--bygg" in sys.argv:
         fel = bygg_kontrollimage(visa=True)
         if fel:
@@ -720,7 +968,9 @@ def main():
     print("Låt det här fönstret vara öppet. Stäng det för att avsluta appen.")
     threading.Thread(target=KONTROLL.arbeta, daemon=True).start()
     threading.Thread(target=bevaka, daemon=True).start()
-    threading.Thread(target=LARARE.loop, daemon=True).start()
+    if not I_DOCKER:
+        threading.Thread(target=AUTOPUSH.loop, daemon=True).start()
+        threading.Thread(target=autostart, daemon=True).start()
     # Kontrollera de övningar som har ändrats sedan förra gången appen körde (eller aldrig har kontrollerats)
     KONTROLL.kolla([nr for nr, mapp, _ in KONTROLL.ovningar()
                     if KONTROLL.resultat.get(nr, {}).get("signatur") != signatur(mapp) or KONTROLL.resultat.get(nr, {}).get("avbruten")])

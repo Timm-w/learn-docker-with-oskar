@@ -41,9 +41,9 @@
   .ruta { border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; line-height: 1.45; }
   .ruta.rod { background: #fdecec; color: #7a1f1f; border: 1px solid #f3b7b7; }
   .ruta.gul { background: #fff7db; color: #6b5300; border: 1px solid #f1dc8c; }
-  .kort { background: var(--kort); border: 1px solid var(--linje); border-radius: 12px; }
-  .oversikt { padding: 18px; display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; align-items: center; margin-bottom: 16px; }
-  .stort { font-size: 34px; font-weight: 700; grid-row: span 2; }
+  .ruta code { background: rgba(0,0,0,.08); padding: 1px 5px; border-radius: 4px; }
+  .topp { padding: 20px; display: grid; grid-template-columns: auto 1fr auto; gap: 6px 20px; align-items: center; margin-bottom: 18px; }
+  .stort { font-size: 38px; font-weight: 700; grid-row: span 2; }
   .stapel { height: 10px; background: var(--linje); border-radius: 99px; overflow: hidden; }
   .stapel > div { height: 100%; background: var(--gron); border-radius: 99px; transition: width .4s; }
   .svag { color: var(--svag); }
@@ -275,42 +275,17 @@ window.addEventListener("hashchange", visa);
 function ritaStatus(s) {
   STATUS = s;
   $("elev").textContent = "· " + s.elev;
-  const rutor = [];
-  if (s.git.originFel) rutor.push(`<div class="ruta rod"><b>Du har klonat lärarens repo, inte din fork.</b> Du kan inte pusha, och läraren ser inte din progression.
-    Koppla om (byt DITT-NAMN mot ditt GitHub-namn):<br><code>git remote set-url origin https://github.com/DITT-NAMN/learn-docker-with-oskar.git</code><br>
-    <code>git remote add upstream https://github.com/OskarRayFrayssinet/learn-docker-with-oskar.git</code></div>`);
-  else if (s.git.upstreamSaknas) rutor.push(`<div class="ruta gul">Repot är inte kopplat till lärarens repo, så du kan inte hämta nya övningar. Kör:<br>
-    <code>git remote add upstream https://github.com/OskarRayFrayssinet/learn-docker-with-oskar.git</code></div>`);
-  if (s.docker === false) rutor.push(`<div class="ruta rod"><b>Docker svarar inte.</b> Starta Docker Desktop. Resultaten nedan är från förra kontrollen.</div>`);
-  if (s.nyVersion) rutor.push(`<div class="ruta gul">Läraren har uppdaterat Kursappen. Den startar om av sig själv…</div>`);
-  $("rutor").innerHTML = rutor.join("");
-
-  const p = s.totalt ? Math.round(100 * s.godkanda / s.totalt) : 0;
-  $("procent").textContent = p + " %";
-  $("totalstapel").style.width = p + "%";
-  $("nasta").innerHTML = s.totalt ? `${s.godkanda} av ${s.totalt} uppgifter klara.` + (s.nasta ? ` <b>Nästa:</b> ${esc(s.nasta.namn)} <span>– ${esc(s.nasta.meddelande)}</span>` : " 🎉 Allt är klart!") : "";
-  const kor = s.ovningar.find((o) => o.kors);
-  const iKo = s.ovningar.filter((o) => o.iKo).length;
-  $("korstatus").innerHTML = kor ? `<span class="snurr"></span>Kontrollerar övning ${esc(kor.nr)}: ${esc(kor.namn)}…${iKo ? ` (${iKo} till i kö)` : ""}` : "";
-
-  if (!oppna.size) {
-    const forsta = s.ovningar.find((o) => o.totalt && o.godkanda < o.totalt);
-    if (forsta) oppna.add(forsta.nr);
-  }
-  $("ovningar").innerHTML = s.ovningar.map((o) => {
-    const klar = o.totalt && o.godkanda === o.totalt;
-    const pr = o.totalt ? Math.round(100 * o.godkanda / o.totalt) : 0;
-    const tester = o.tester.map((t) => `<div class="test ${t.ok ? "" : "fel"}"><span>${t.ok ? "✅" : "❌"}</span>
-      <span>${esc(t.namn.replace(/^\d\d · /, ""))}</span>${t.ok ? "" : `<span class="med">${esc(t.meddelande)}</span>`}</div>`).join("");
-    return `<details class="kort ovning ${klar ? "klar" : ""}" data-nr="${esc(o.nr)}" ${oppna.has(o.nr) ? "open" : ""}>
-      <summary><span class="nr">${esc(o.nr)}</span>
-        <span class="titel">${esc(o.namn)}<small>${o.kors ? "kontrolleras nu…" : o.iKo ? "väntar på kontroll" : o.tid ? "kontrollerad " + esc(o.tid) : "inte kontrollerad än"}</small></span>
-        <div class="stapel"><div style="width:${pr}%"></div></div>
-        <span class="siffra">${o.totalt ? `${o.godkanda}/${o.totalt}` : "–"}</span>
-        <button class="knapp" data-kor="${esc(o.nr)}">Kontrollera</button></summary>
-      ${o.avbruten ? `<div class="varning">⚠ ${esc(o.avbruten)}</div>` : ""}
-      <div class="tester">${tester || `<p class="tom">Inga resultat än.</p>`}</div></details>`;
-  }).join("");
+  const dp = $("dockerpill");
+  dp.textContent = s.docker === false ? "⚠ Docker svarar inte" : "🐳 Docker";
+  dp.className = "pill" + (s.docker === false ? " fel" : "");
+  const ap = s.autopush || {};
+  const pp = $("pushpill");
+  pp.textContent = ap.lage === "fel" ? "⚠ Pushas inte" : ap.lage === "av" ? "☁ Autopush av" : "☁ " + (ap.senast ? `Pushat ${ap.senast}` : ap.lage === "vantar" ? "Pushas snart" : "Sparat");
+  pp.className = "pill" + (ap.lage === "fel" ? " fel" : "");
+  pp.title = ap.meddelande || pp.title;
+  ritaNav();
+  if (sida?.typ === "oversikt") $("main").innerHTML = `<div class="sida">${varningar(s)}${ritaOversikt()}</div>`;
+  else if (sida?.typ === "ovning" && $("uppgiftsruta")) $("uppgiftsruta").innerHTML = varningar(s) + uppgiftsruta(ovning(sida.nr));
 }
 
 function varningar(s) {

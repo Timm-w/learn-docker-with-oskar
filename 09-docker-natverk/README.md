@@ -67,7 +67,7 @@ docker compose exec klient wget -qO- -T 3 http://api/   # fungerar inte: bad add
 docker compose exec webb wget -qO- http://api/          # fungerar
 ```
 
-**Svara i svar.txt, Fråga 3:** Varför når inte `klient` tjänsten `api`?
+**Svara i svar.txt, Fråga 1:** Varför når inte `klient` tjänsten `api`?
 
 ## Undersök nätverken
 
@@ -81,8 +81,8 @@ docker compose exec klient cat /etc/resolv.conf
 *(Heter nätverket något annat? Kolla namnet med `docker network ls`.)*
 
 **Svara i svar.txt:**
-- **Fråga 1:** Hur många användbara adresser finns i ett `/24`-nät?
-- **Fråga 2:** Vilken adress har **gatewayen** i nätverket `framsida`? (Se `Gateway` i `docker network inspect`.)
+- **Fråga 2:** Hur många användbara adresser finns i ett `/24`-nät?
+- **Fråga 3:** Vilken adress har **gatewayen** i nätverket `framsida`? (Se `Gateway` i `docker network inspect`.)
 - **Fråga 4:** Vilken adress har DNS-servern som containrarna använder? (Raden `nameserver` i `/etc/resolv.conf`.)
 
 <details>
@@ -99,6 +99,6 @@ och skickar alla andra frågor (t.ex. `example.com`) vidare till datorns vanliga
 - Vad händer om två nätverk på samma dator har **samma** subnät? Prova att ändra `baksida` till `10.10.1.0/24`.
 - Ta bort `ipv4_address` och starta om. Fungerar allt ändå? Varför är namn bättre än fasta adresser?
 
-✅ **Klar när** Kursappen visar 12/12 för övning 09. Stäng ner: `docker compose down`
+✅ **Klar när** Kursappen visar 12/12 för övning 09. Testa själv innan du pushar: `.\testa.cmd 09` Stäng ner: `docker compose down`
 
 ➡️ Nästa: [Övning 10: Docker Compose](../10-docker-compose/)

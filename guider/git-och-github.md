@@ -37,7 +37,7 @@ git status                          # vad har ändrats? kör den ofta
 git add .                           # välj alla ändringar
 git commit -m "Gjort övning 03"     # spara en version
 git push                            # skicka till din fork
-git pull --no-rebase --no-edit upstream main   # hämta nytt från läraren
+.\uppdatera.cmd                                # hämta nytt från läraren (se nedan)
 git log --oneline                   # historiken
 git diff                            # exakt vad du har ändrat
 git restore fil.txt                 # ångra ändringar i en fil (som inte är committade)
@@ -57,14 +57,22 @@ eller nycklar i ett repo, inte ens ett privat.
 ## Hämta lärarens uppdateringar
 
 ```powershell
-git add .
-git commit -m "Mitt arbete"
-git pull --no-rebase --no-edit upstream main
-git push
+.\uppdatera.cmd
 ```
 
-Committa alltid ditt eget arbete **först**. Står det `CONFLICT` har både du och läraren ändrat samma rader. Räck upp handen,
-eller öppna filen, välj vad som ska stå kvar, ta bort raderna `<<<<<<<`, `=======` och `>>>>>>>`, och kör
-`git add .` och `git commit --no-edit`.
+Skriptet gör samma sak som de här kommandona:
 
-Alternativ utan terminal: klicka **Sync fork** på din fork på GitHub, och kör sedan `git pull`.
+```powershell
+git add .
+git commit -m "Mitt arbete"                               # 1. spara ditt arbete först
+git pull --no-rebase --no-edit -X ours upstream main      # 2. hämta och slå ihop
+git push                                                  # 3. skicka till din fork
+```
+
+**Merge-konflikt** (`CONFLICT`) betyder att både du och läraren har ändrat samma rader i samma fil. Git vet inte vilka
+rader som ska stå kvar. `-X ours` säger: *välj mina rader vid krock*. Allt annat från läraren kommer med.
+Skriptet avbryter också en gammal konflikt som har fastnat (`git merge --abort`).
+
+> ⚠️ **Använd inte knappen Sync fork på GitHub.** Har både du och läraren ändrat samma fil erbjuder den
+> *Discard commits* (raderar ditt arbete) eller *Open pull request* (skickar dina svar till läraren). Tryck på ingen av dem.
+> Kör `.\uppdatera.cmd` i stället.

@@ -3,7 +3,8 @@
 **Läs först:** [Guide: Python för nätverk](../guider/python-natverk.md)
 **Bra att ha gjort:** övning 03 (subnät) och 04 (portar och protokoll). Nu gör du samma saker i kod.
 
-Du har redan Python installerat (Kursappen använder det). Här skriver du funktioner som räknar på adresser,
+Du behöver Python på datorn (`python --version`). Saknas det: `winget install -e --id Python.Python.3.13`,
+och öppna sedan ett nytt PowerShell-fönster. Här skriver du funktioner som räknar på adresser,
 pratar med nätverket och till sist en egen **server** som körs i en container.
 
 ```
@@ -142,6 +143,6 @@ Bygg om imagen och starta om containern efter varje ändring.
 
 ---
 
-✅ **Klar när** Kursappen visar 11/11 för övning 17. Städa: `docker rm -f eko`
+✅ **Klar när** Kursappen visar 11/11 för övning 17. Testa själv innan du pushar: `.\testa.cmd 17` Städa: `docker rm -f eko`
 
 ➡️ Nästa: [Övning 18: Automatisering med Python](../18-python-automatisering/)

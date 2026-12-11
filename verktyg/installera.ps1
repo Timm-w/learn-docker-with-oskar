@@ -6,8 +6,11 @@
 #    installera.cmd      installerar Kursappen (eller installerar om)
 #    avinstallera.cmd    tar bort Kursappen
 #
-#  Kursappen körs med Python direkt från repomappen, så när läraren
-#  uppdaterar den (git pull) startar den om av sig själv.
+#  Kursappen körs i en container (kursappen-docker) med repomappen inkopplad,
+#  så det enda som behövs är Docker Desktop och git. Ingen Python på datorn.
+#  När läraren uppdaterar appen startar den om av sig själv.
+#  verktyg\bakgrund.ps1 startar med Windows: håller containern igång, pushar
+#  ditt arbete. Kursappen är bara din egen: den skickar inget till läraren.
 # =========================================================================
 param([switch]$Avinstallera, [switch]$BaraInstallera)
 
@@ -20,6 +23,8 @@ $genvagar = @(
     (Join-Path ([Environment]::GetFolderPath('Programs')) "$namn.lnk"),
     (Join-Path ([Environment]::GetFolderPath('Desktop')) "$namn.lnk")
 )
+$autostart = Join-Path ([Environment]::GetFolderPath('Startup')) "$namn.lnk"
+$powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 
 function Stoppa-Allt {
     # Äldre Kursapp (Python på datorn) som håller port 5283
@@ -36,38 +41,33 @@ function Stoppa-Allt {
 
 Write-Host ""
 if ($Avinstallera) {
-    Stoppa-App
-    $genvagar | Where-Object { Test-Path $_ } | Remove-Item
+    Stoppa-Allt
+    ($genvagar + $autostart) | Where-Object { Test-Path $_ } | Remove-Item
+    # Rester från äldre versioner med Python på datorn
+    $pyMapp = Join-Path $env:LOCALAPPDATA 'KursappenDocker\python'
+    $anvandarPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+    if ($anvandarPath) {
+        [Environment]::SetEnvironmentVariable('Path', (($anvandarPath -split ';') | Where-Object { $_ -and $_ -ne $pyMapp }) -join ';', 'User')
+    }
+    if (Test-Path $pyMapp) { Remove-Item $pyMapp -Recurse -Force }
     Write-Host "$namn är avinstallerad. Dina filer och commits påverkas inte." -ForegroundColor Green
     exit 0
 }
 
-# 1. Finns Python 3.10 eller senare?
-$python = $null
-foreach ($kandidat in @(@('py', '-3'), @('python'), @('python3'))) {
-    if (-not (Get-Command $kandidat[0] -ErrorAction SilentlyContinue)) { continue }
-    try {
-        $argument = @($kandidat | Select-Object -Skip 1) + @('-c', 'import sys; print(sys.executable if sys.version_info >= (3, 10) else "")')
-        $sokvag = (& $kandidat[0] @argument 2>$null | Select-Object -Last 1)
-        if ($sokvag -and (Test-Path $sokvag)) { $python = $sokvag; break }
-    } catch {
-        # t.ex. Microsoft Store-genvägen som inte är riktig Python
-    }
+# 0. Först: spara ditt arbete, hämta lärarens senaste version och se till att lärarens filer är hela.
+#    uppdatera.ps1 gör det och startar sedan den här filen igen med -BaraInstallera.
+if (-not $BaraInstallera -and (Test-Path (Join-Path $repo '.git'))) {
+    & $powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'uppdatera.ps1') -Installera
+    exit $LASTEXITCODE
 }
-if (-not $python) {
-    Write-Host "Hittar inte Python 3.10 eller senare. Installera Python först:" -ForegroundColor Red
-    Write-Host "  winget install Python.Python.3.13"
-    Write-Host "eller från python.org (kryssa i 'Add python.exe to PATH'). Starta sedan om PowerShell och kör installera.cmd igen."
+
+# 1. Git och Docker
+if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+    Write-Host "Git är inte installerat. Räck upp handen." -ForegroundColor Red
     exit 1
 }
-$pythonw = Join-Path (Split-Path $python) 'pythonw.exe'
-if (-not (Test-Path $pythonw)) { $pythonw = $python }
-Write-Host "Python: $python"
-
-# 2. Är Docker igång?
-docker version --format '{{.Server.Version}}' *> $null
-if ($LASTEXITCODE -ne 0) {
-    Write-Host "Docker svarar inte. Starta Docker Desktop, vänta tills det är igång och kör installera.cmd igen." -ForegroundColor Red
+if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+    Write-Host "Docker Desktop är inte installerat. Räck upp handen." -ForegroundColor Red
     exit 1
 }
 
@@ -92,8 +92,15 @@ foreach ($fil in $genvagar) {
     $genvag.Description = 'Kursappen: din progression i Docker-kursen'
     $genvag.Save()
 }
+$genvag = $skal.CreateShortcut($autostart)
+$genvag.TargetPath = $powershell
+$genvag.Arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$bakgrund`" -Loop"
+$genvag.WorkingDirectory = $repo
+$genvag.WindowStyle = 7
+$genvag.Description = 'Kursappen: pushar ditt arbete av sig själv och håller appen igång'
+$genvag.Save()
 
 Write-Host ""
-Write-Host "Klart! $namn finns nu i Start-menyn och på skrivbordet." -ForegroundColor Green
-Write-Host "Startar $namn ..."
-Start-Process -FilePath $pythonw -ArgumentList "`"$app`"" -WorkingDirectory $repo
+Write-Host "Klart! $namn finns nu i Start-menyn och på skrivbordet, och startar med Windows." -ForegroundColor Green
+Write-Host "Den sparar och pushar ditt arbete av sig själv, så att läraren ser din progression."
+& $powershell -NoProfile -ExecutionPolicy Bypass -File $bakgrund -Oppna

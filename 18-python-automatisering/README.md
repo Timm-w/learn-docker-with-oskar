@@ -114,7 +114,7 @@ for etiketter, varde in fraga_prometheus("http://localhost:9090", "topk(3, chatt
 
 ---
 
-✅ **Klar när** Kursappen visar 9/9 för övning 18.
+✅ **Klar när** Kursappen visar 9/9 för övning 18. Testa själv innan du pushar: `.\testa.cmd 18`
 
 ### Bonus
 

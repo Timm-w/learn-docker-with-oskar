@@ -55,6 +55,6 @@ Filerna ligger i en mapp på din dator. Containern lånar dem bara. Det är huvu
 
 ---
 
-✅ **Klar när** Kursappen visar 6/6 för övning 05.
+✅ **Klar när** Kursappen visar 6/6 för övning 05. Testa själv innan du pushar: `.\testa.cmd 05`
 
 ➡️ Nästa: [Övning 06: Bygg en egen image](../06-dockerfile/)

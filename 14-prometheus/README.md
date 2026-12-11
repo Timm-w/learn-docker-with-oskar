@@ -131,6 +131,6 @@ betyder *genomsnittligt antal anrop per sekund under den senaste minuten*. Ladda
 - Kör `docker compose stop exporter` och titta på `up` och **Target health**. Starta igen.
 - Ta bort `[1m]` ur `rate(...)`. Vilket felmeddelande får du, och varför?
 
-✅ **Klar när** Kursappen visar 7/7 för övning 14. Stäng ner med `docker compose down` innan du börjar på övning 15, som bygger vidare på den här.
+✅ **Klar när** Kursappen visar 7/7 för övning 14. Testa själv innan du pushar: `.\testa.cmd 14` Stäng ner med `docker compose down` innan du börjar på övning 15, som bygger vidare på den här.
 
 ➡️ Nästa: [Övning 15: Grafana](../15-grafana/)
