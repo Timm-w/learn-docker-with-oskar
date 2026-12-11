@@ -7,6 +7,10 @@
 Installera:  installera.cmd i repots rotmapp (ikon i Start-menyn och på skrivbordet)
 Kör direkt:  dashboard.cmd i repots rotmapp
 
+På Windows körs appen i en container (kursappen-docker), så eleven behöver ingen Python på datorn.
+Containern har repot på /kurs och Dockers socket. Det som måste göras på datorn (pusha med elevens
+inloggning, hitta lärarpanelen i nätverket) gör verktyg/bakgrund.ps1, som skriver till .git/kursappen.
+
 Kontrollerna körs i en container (imagen kursappen-kontroll, som appen bygger
 själv), eftersom de måste kunna nå de testcontainrar de startar.
 Elevens inställningar sparas i %APPDATA%\\KursappenDocker (macOS/Linux: ~/.config/KursappenDocker).
@@ -37,6 +41,7 @@ KURS = os.environ.get("KURS_MAPP") or os.path.abspath(os.path.join(APPMAPP, ".."
 DATA = os.environ.get("DATA_MAPP") or os.path.join(
     os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), ".config"), "KursappenDocker")
 PORT = int(os.environ.get("PORT", "5283"))
+I_DOCKER = os.environ.get("KURSAPPEN_I_DOCKER") == "1"   # appen körs i containern kursappen-docker
 LARAREN = "OskarRayFrayssinet"
 KURS_ID = "docker"
 UPPTACKT_PORT = 5282
@@ -217,6 +222,8 @@ def kontrollimage():
 
 def bygg_kontrollimage(visa=False):
     """Bygger kontroll-imagen om den saknas. Returnerar ett felmeddelande, eller None om allt gick bra."""
+    if I_DOCKER:
+        return None  # appen körs redan i kontroll-imagen
     namn = kontrollimage()
     if docker("image", "inspect", namn)[0] == 0:
         return None
@@ -233,6 +240,14 @@ def bygg_kontrollimage(visa=False):
 
 def kor_kontroll(*argument, timeout=1800):
     """Kör kontroll.py i en container med repot på /kurs och Dockers socket."""
+    if I_DOCKER:
+        # Appen körs redan i en sådan container: kör kontroll.py direkt
+        try:
+            p = subprocess.run([sys.executable, os.path.join(KONTROLLMAPP, "kontroll.py"), *argument], capture_output=True,
+                               text=True, encoding="utf-8", errors="replace", timeout=timeout, cwd=KURS)
+            return p.returncode, (p.stdout or "") + (p.stderr or "")
+        except subprocess.TimeoutExpired:
+            return 124, "Kontrollen tog för lång tid."
     return docker("run", "--rm", "-v", f"{KURS}:/kurs", "-v", "/var/run/docker.sock:/var/run/docker.sock",
                   kontrollimage(), "python", "/kurs/verktyg/kontroll/kontroll.py", *argument, timeout=timeout)
 
@@ -430,6 +445,13 @@ class Lararkoppling:
     @staticmethod
     def upptack():
         """Frågar hela nätverket efter lärarpanelen. Den svarar med sin port (samma som C#-kursens Kursapp)."""
+        if I_DOCKER:
+            # Från en container når frågan inte klassrummets nätverk. bakgrund.ps1 frågar och skriver adressen hit.
+            try:
+                with open(os.path.join(DATA, "larare.txt"), encoding="utf-8-sig") as f:
+                    return f.read().strip() or None
+            except OSError:
+                return None
         try:
             s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
@@ -528,6 +550,8 @@ def starta_om():
     print("Kursappen har uppdaterats. Startar om ...")
     SERVER["server"].shutdown()
     SERVER["server"].server_close()
+    if I_DOCKER:
+        os.execv(sys.executable, [sys.executable, os.path.abspath(__file__), "--inte-oppna", "--vanta"])
     subprocess.Popen([sys.executable, os.path.abspath(__file__), "--inte-oppna", "--vanta"], cwd=KURS, **DOLT)
     os._exit(0)
 
@@ -646,7 +670,7 @@ def main():
     server = None
     for _ in range(40 if "--vanta" in sys.argv else 1):
         try:
-            server = ThreadingHTTPServer(("127.0.0.1", PORT), Webb)
+            server = ThreadingHTTPServer(("0.0.0.0" if I_DOCKER else "127.0.0.1", PORT), Webb)
             break
         except OSError:
             time.sleep(0.5)  # den gamla versionen håller fortfarande porten
@@ -664,7 +688,7 @@ def main():
     # Kontrollera de övningar som har ändrats sedan förra gången appen körde (eller aldrig har kontrollerats)
     KONTROLL.kolla([nr for nr, mapp, _ in KONTROLL.ovningar()
                     if KONTROLL.resultat.get(nr, {}).get("signatur") != signatur(mapp) or KONTROLL.resultat.get(nr, {}).get("avbruten")])
-    if "--inte-oppna" not in sys.argv:
+    if "--inte-oppna" not in sys.argv and not I_DOCKER:
         webbrowser.open(adress)
     server.serve_forever()
 

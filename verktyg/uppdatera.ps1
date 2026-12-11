@@ -86,12 +86,10 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host ""
 Write-Host "Uppdaterat!" -ForegroundColor Green
 
-# Installera Kursappen (och Python) om den inte är installerad, eller om läraren har ändrat installationen.
-$valFil = Join-Path $env:LOCALAPPDATA 'KursappenDocker\python.txt'
-$sokvag = if (Test-Path $valFil) { ((Get-Content $valFil -Raw) + '').Trim() } else { '' }
-$pythonOk = $sokvag -and (Test-Path $sokvag)
-$installerAndrad = git diff --name-only $fore HEAD -- verktyg/installera.ps1 verktyg/kontroll/Dockerfile
-if (-not $pythonOk -or $installerAndrad) {
+# Installera Kursappen om den inte är installerad, eller om läraren har ändrat installationen.
+docker ps -a --filter "name=^/kursappen-docker$" --format '{{.Names}}' 2>$null | Out-String | Set-Variable finns
+$installerAndrad = git diff --name-only $fore HEAD -- verktyg/installera.ps1 verktyg/bakgrund.ps1 verktyg/kontroll/Dockerfile
+if (-not $finns.Trim() -or $installerAndrad) {
     Steg "Installerar Kursappen"
     powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'installera.ps1')
 } else {
