@@ -1,0 +1,1 @@
+klient1 kan inte bli kallad i andra situationen eftersom den ligger utanför nätverket. Det hade varit som att ropa på någon i fel byggnad. De kommer inte svara hur mycket du än skricker, eftersom du är på fel ställe.

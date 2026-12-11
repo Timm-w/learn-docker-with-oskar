@@ -1,0 +1,1 @@
+Det är som en hamn. Alla båtar måste ha sin egna plats i hamnen för att få plats (deras egna port) Sen så tillhör de till en gemensam hamn (port 80 som de lyssnar på)

@@ -1,0 +1,1 @@
+Chatten fungerar inte utan att restarta den eftersom start koden innuti javascript filen som startar websocket anslutningen bara körs under start, vilket inte händer förrens man restarter.

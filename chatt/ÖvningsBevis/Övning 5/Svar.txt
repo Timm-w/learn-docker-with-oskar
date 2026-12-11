@@ -1,0 +1,1 @@
+Den skulle behöva ha någon typ av timer som försöker starta upp websocketen igen efter den har stängts ned.

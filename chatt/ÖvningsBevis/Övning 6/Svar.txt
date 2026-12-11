@@ -1,0 +1,1 @@
+Rubriken ändrades i båda chattarna eftersom klient mappen är som ett interface med hur en klient blir bygg. Och med varför det bara syntes efter att man körde build är rätt logiskt. Innan du kör build, är det som att ändringarna är på en blueprint. Inget syns eftersom byggnaden inte är byggd än.

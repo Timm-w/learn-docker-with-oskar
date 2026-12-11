@@ -1,0 +1,1 @@
+Meddelandena sparas inte när du restarter eftersom arrayn blir rensad när koden körs som. Alla sparade meddelandena blir sparade på RAM minnet, och för att undvika förlorade meddelanden skulle det behövas en databas av något medium.

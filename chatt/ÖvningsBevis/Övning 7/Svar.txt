@@ -1,0 +1,2 @@
+Eftersom de kommer från olika portar kan de köras samtidigt under samma närverk.
+Om du inte sätter vilket nätverk som klienterna ska vara på med --network, så hamnar de på default, aka bridge. Då kommer de inte kunna koppla till chatt-server nätverket och prata med de andra

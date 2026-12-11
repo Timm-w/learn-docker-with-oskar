@@ -1,0 +1,3 @@
+Filerna som ändrades var: server.js, default.conf (och Dockerfile under server, men som du sa, bara documentation)
+
+Felmeddelandet är "Error during WebSocket handshake: Unexpected response code: 502", och det gör så man inte kan skicka meddelande (det bara försvinner när du trycer enter. Inget sparas)

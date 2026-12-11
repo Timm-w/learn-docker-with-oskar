@@ -1,0 +1,4 @@
+COPY gör en kopia av filerna som klienten sparar (vilekt resettas varje build)
+Volumes gör en direct väg ill filerna, vilket gör så man kan snabbt kolla vad som ändrades medan man håller på med något.
+
+Detta gör att CPOY är bättre när du vill publicera något (för då sparas det tills nästa gång du uppdaterar) och volumes är bättre under utveckling.

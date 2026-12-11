@@ -1,0 +1,3 @@
+Anldening är för att skydda mot oväntade gäster. Alltid bra att låsa ned saker så mycket som möjligt.
+
+(ps, behövde göra "docker compose up -d --build" innan jag fick upgrade required, inte det som sas i lektionen. Vet inte om det bara var en jag sak, men tänkte att jag kunde säga det)

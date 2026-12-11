@@ -1,0 +1,1 @@
+Vi testar bara igen varje 2 sekunder för att förhindra en överbelastning av systemet. Två är en rätt bra siffra som inte tar super lång tid att vänta på, men inte heller för kort så att det blir segt i systemet tills den för uppkoppling.
