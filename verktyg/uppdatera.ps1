@@ -13,7 +13,12 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Fel "Git är inte in
 git rev-parse --git-dir *> $null
 if ($LASTEXITCODE -ne 0) { Fel "Den här mappen är inget git-repo. Klona din fork först (README, steg 3)." }
 
-if (-not (git config user.email)) { Fel "Git vet inte vem du är. Gör README steg 5 (git config user.name / user.email)." }
+# Vet git inte vem du är? Använd ditt GitHub-namn från origin (bara i det här repot).
+if (-not (git config user.email)) {
+    $agare = if ((git remote get-url origin 2>$null) -match 'github\.com[/:]([^/]+)/') { $Matches[1] } else { $env:USERNAME }
+    git config user.name $agare
+    git config user.email "$agare@users.noreply.github.com"
+}
 
 # origin ska vara elevens fork, upstream lärarens repo
 $origin = git remote get-url origin 2>$null
@@ -45,6 +50,7 @@ if ($LASTEXITCODE -ne 0) {
     Write-Host "Inget nytt att spara."
 }
 
+$fore = git rev-parse HEAD
 Steg "Hämtar från läraren"
 git fetch upstream
 if ($LASTEXITCODE -ne 0) { Fel "Kunde inte nå lärarens repo. Är du ansluten till internet?" }
@@ -78,4 +84,16 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host ""
-Write-Host "Uppdaterat! Kursappen startar om av sig själv om den har ändrats." -ForegroundColor Green
+Write-Host "Uppdaterat!" -ForegroundColor Green
+
+# Installera Kursappen (och Python) om den inte är installerad, eller om läraren har ändrat installationen.
+$valFil = Join-Path $env:LOCALAPPDATA 'KursappenDocker\python.txt'
+$sokvag = if (Test-Path $valFil) { ((Get-Content $valFil -Raw) + '').Trim() } else { '' }
+$pythonOk = $sokvag -and (Test-Path $sokvag)
+$installerAndrad = git diff --name-only $fore HEAD -- verktyg/installera.ps1 verktyg/kontroll/Dockerfile
+if (-not $pythonOk -or $installerAndrad) {
+    Steg "Installerar Kursappen"
+    powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'installera.ps1')
+} else {
+    Write-Host "Kursappen startar om av sig själv om den har ändrats."
+}
