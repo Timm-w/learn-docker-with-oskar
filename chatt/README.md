@@ -125,7 +125,11 @@ Ledtrådar står under **Ledtråd**. Försök först utan dem.
 
 **Klart när:**
 - [ ] Du har en skärmbild där `ws` har status `101` och ett meddelande syns under Messages.
+  Spara den som **`11-chatten/bilder/chattovning-02-websocket.png`**.
 - [ ] Du har ritat (för hand eller i ett program) vägen ett meddelande tar från flik 1 till flik 2, med varje station namngiven.
+  Spara ritningen (eller ett foto av den) som **`11-chatten/bilder/chattovning-02-meddelandets-vag.png`** (eller `.jpg`).
+
+Bilderna kontrolleras automatiskt. Se [11-chatten/bilder](../11-chatten/bilder/README.md).
 
 **Svara på:**
 - Vilken fil i projektet skickar meddelandet från webbläsaren?
