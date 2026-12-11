@@ -50,7 +50,27 @@ function Bygg-Image {
     return $LASTEXITCODE -eq 0
 }
 
+# En äldre Kursapp med Python på datorn kan hålla port 5283. Stäng den, så att containern kan använda porten.
+function Stang-GammalKursapp {
+    try { Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:$Port/api/stang" -TimeoutSec 2 | Out-Null; Start-Sleep -Seconds 1 } catch { }
+    Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -match '^pythonw?\.exe$|^py\.exe$' -and $_.CommandLine -like '*kursappen*app.py*' } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    try {
+        Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction Stop | ForEach-Object {
+            $p = Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue
+            if ($p -and $p.ProcessName -match '^pythonw?$|^py$') { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+        }
+    } catch { }
+}
+
 function Starta-Container([switch]$Nytt) {
+    $agare = $null
+    try { $agare = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction Stop | Select-Object -First 1 } catch { }
+    if ($agare) {
+        $p = Get-Process -Id $agare.OwningProcess -ErrorAction SilentlyContinue
+        if ($p -and $p.ProcessName -match '^pythonw?$|^py$') { Stang-GammalKursapp }
+    }
     $finns = (docker ps -a --filter "name=^/$Container$" --format '{{.Names}}') -eq $Container
     if ($finns -and -not $Nytt) {
         docker start $Container *> $null

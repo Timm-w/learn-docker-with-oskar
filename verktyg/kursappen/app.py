@@ -553,6 +553,8 @@ def starta_om():
     SERVER["server"].server_close()
     if I_DOCKER:
         os.execv(sys.executable, [sys.executable, os.path.abspath(__file__), "--inte-oppna", "--vanta"])
+    if os.name == "nt" and lamna_over_till_docker():
+        os._exit(0)
     subprocess.Popen([sys.executable, os.path.abspath(__file__), "--inte-oppna", "--vanta"], cwd=KURS, **DOLT)
     os._exit(0)
 
@@ -673,6 +675,21 @@ def redan_igang():
             return r.status == 200
     except (urllib.error.URLError, OSError):
         return False
+
+
+def lamna_over_till_docker():
+    """På Windows körs Kursappen i Docker. Startas den med Python på datorn (en gammal genväg, gamla dashboard.cmd
+    eller en äldre Kursapp som startar om sig själv) lämnar den över till containern och avslutas."""
+    skript = os.path.join(KURS, "verktyg", "bakgrund.ps1")
+    if not os.path.isfile(skript):
+        return False
+    print("Kursappen körs nu i Docker. Startar den ...")
+    try:
+        subprocess.Popen(["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass",
+                          "-File", skript, "-Loop" if "--inte-oppna" in sys.argv else "-Oppna"], cwd=KURS, **DOLT)
+    except OSError:
+        return False
+    return True
 
 
 def main():
