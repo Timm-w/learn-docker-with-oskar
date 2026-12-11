@@ -89,6 +89,8 @@ chatt/
 2. **Kör och jämför.** Stämde gissningen? Om inte, varför?
 3. **Bevisa.** Varje övning slutar med **Klart när**. Det är krav du ska kunna visa med ett kommando eller en skärmbild.
 4. **Förklara.** Under **Svara på** står frågor. Svara med egna ord, helst högt till en kompis.
+   Fyra frågor ska du **skriva**. De är märkta **📝 Svara i 11-chatten/svar.txt** och svaret skriver du i filen
+   [`11-chatten/svar.txt`](../11-chatten/svar.txt) (i mappen `11-chatten`, inte här i `chatt`).
 5. **Spara ditt arbete.** Innan du sabotera eller ändra mycket: `git add .` och sedan `git commit -m "Före övning X"` (två kommandon, ett i taget). Då kan du alltid gå tillbaka med `git restore .`.
 
 Ledtrådar står under **Ledtråd**. Försök först utan dem.
@@ -169,6 +171,8 @@ Bilderna kontrolleras automatiskt. Se [11-chatten/bilder](../11-chatten/bilder/R
 - [ ] Alla tre sätten ger samma IP-adress (t.ex. `172.18.0.2`).
 
 **Svara på:** I `default.conf` står `proxy_pass http://chattserver:3000;`. Där finns ingen IP-adress. Vem översätter namnet `chattserver` till en IP?
+
+> 📝 **Svara i [11-chatten/svar.txt](../11-chatten/svar.txt), Fråga 1.**
 
 **Ledtråd:** Heter ditt nätverk eller din container något annat? Kolla `docker network ls` och `docker compose ps`.
 
@@ -326,6 +330,8 @@ Kör sedan `docker compose up -d --build` och `docker network ls`.
 
 **Svara på:** Varför kan den ena containern slå upp namnet `klient1` men inte den andra?
 
+> 📝 **Svara i [11-chatten/svar.txt](../11-chatten/svar.txt), Fråga 2.**
+
 ### Övning 13: Publicera en port
 
 **Gör:**
@@ -343,6 +349,8 @@ Kör sedan `docker compose up -d --build` och `docker network ls`.
 - [ ] I steg 3 får du ett svar (`426 Upgrade Required` är rätt: servern vill ha WebSocket, inte vanlig HTTP).
 
 **Svara på:** Varför är det bra att servern **inte** är publicerad som standard?
+
+> 📝 **Svara i [11-chatten/svar.txt](../11-chatten/svar.txt), Fråga 3:** vilken statuskod fick du i steg 3? (tre siffror)
 
 ### Övning 14: Låt andra ansluta
 
@@ -494,6 +502,8 @@ curl.exe -i -m 3 -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSoc
 - [ ] Du lagade det och visade att chatten fungerar igen.
 
 **Svara på efteråt:** Vilket verktyg avslöjade felet snabbast i varje fall?
+
+> 📝 **Svara i [11-chatten/svar.txt](../11-chatten/svar.txt), Fråga 4:** vilken statuskod fick webbläsaren i sabotage 3? (tre siffror)
 
 **Tips på arbetsordning vid felsökning:** lever containern (`ps`), vad säger loggen (`logs`), är konfigen giltig (`nginx -t`), når containers varandra (`getent hosts`), fungerar uppgraderingen (curl ovan), och till sist webbläsaren (F12).
 

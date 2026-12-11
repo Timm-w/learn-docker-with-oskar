@@ -5,10 +5,21 @@
 Nu använder du allt du har lärt dig på ett riktigt projekt: ett chattrum med en Node-server och två
 nginx-klienter, som pratar med varandra via WebSocket. Projektet ligger i mappen [`chatt`](../chatt/).
 
-**Gör chattövningarna 1–19 i [chatt/README.md](../chatt/README.md).** Du ändrar filerna i mappen `chatt`,
-och svarar på fyra frågor i [`svar.txt`](svar.txt) i den här mappen.
+**Gör chattövningarna 1–19 i [chatt/README.md](../chatt/README.md).** Du ändrar filerna i mappen `chatt`.
 
-> 💡 Övning 12 (egna emojis) och 12 (övervaka chatten) bygger vidare på chatten.
+> 📝 **Svaren skriver du i `11-chatten/svar.txt`**, alltså i den här mappen, inte i mappen `chatt`.
+> Det är fyra frågor. I `chatt/README.md` är de märkta med **📝 Svara i 11-chatten/svar.txt**.
+> De andra *Svara på*-frågorna i chatt/README.md svarar du på muntligt.
+>
+> ```
+> learn-docker-with-oskar/
+> ├── chatt/              ← här ändrar du koden (compose.yaml, klient/, server/)
+> └── 11-chatten/
+>     ├── svar.txt        ← här skriver du svaren på Fråga 1–4
+>     └── bilder/         ← här sparar du bilderna från chattövning 2
+> ```
+
+> 💡 Övning 12 (egna emojis) och 16 (övervaka chatten) bygger vidare på chatten.
 > Ta inte bort det du gör här.
 
 ## Det här kontrolleras
@@ -45,10 +56,14 @@ Hur du tar och sparar ett skärmklipp: [Bilder och skärmklipp](../guider/sa-job
 
 ## Frågor i svar.txt
 
-- **Fråga 1** (chattövning 4): Vem översätter namnet `chattserver` till en IP-adress?
-- **Fråga 2** (chattövning 16): Varför kan containern som startades *utan* `--network chatt-nat` inte hitta `klient1`?
-- **Fråga 3** (chattövning 14): Vilken statuskod svarar servern med när du når den direkt med `curl.exe`?
-- **Fråga 4** (sabotage 3 i del 5): Vilken statuskod får webbläsaren när `proxy_pass` pekar på fel port?
+Öppna [`11-chatten/svar.txt`](svar.txt) och skriv svaret efter kolonet, på samma rad, till exempel `Fråga 3: 426`.
+
+| Fråga i svar.txt | Från | Fråga |
+|---|---|---|
+| **Fråga 1** | Chattövning 4 | Vem översätter namnet `chattserver` till en IP-adress? |
+| **Fråga 2** | Chattövning 12 | Varför kan containern som startades *utan* `--network chatt-nat` inte hitta `klient1`? |
+| **Fråga 3** | Chattövning 13, steg 3 | Vilken statuskod svarar servern med när du når den direkt med `curl.exe`? (tre siffror) |
+| **Fråga 4** | Sabotage 3 i del 5 | Vilken statuskod får webbläsaren när `proxy_pass` pekar på fel port? (tre siffror) |
 
 ---
 

@@ -1,8 +1,19 @@
-Svar på frågorna i övning 08 (se README.md i den här mappen).
+Svar på frågorna i övning 11: Chatten.
 
-Skriv ditt svar efter kolonet, på samma rad.
+Det här är den ENDA filen där du skriver svar i chattövningarna. Den ligger i mappen 11-chatten
+(inte i mappen chatt). Frågorna kommer från chattövningarna i chatt/README.md.
+De andra "Svara på"-frågorna i chatt/README.md svarar du på muntligt, till exempel för en kompis.
 
+Skriv ditt svar efter kolonet, på samma rad. Spara filen. Kursappen kontrollerar direkt.
+
+Chattövning 4: Vem översätter namnet chattserver till en IP-adress?
 Fråga 1:
+
+Chattövning 12: Varför kan containern som startades utan --network chatt-nat inte hitta klient1?
 Fråga 2:
+
+Chattövning 13, steg 3: Vilken statuskod svarar servern med när du når den direkt med curl.exe? (tre siffror)
 Fråga 3:
+
+Sabotage 3 i del 5: Vilken statuskod får webbläsaren när proxy_pass pekar på fel port? (tre siffror)
 Fråga 4:

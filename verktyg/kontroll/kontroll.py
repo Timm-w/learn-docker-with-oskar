@@ -101,7 +101,7 @@ class Ovning:
 def fraga(o, uppgift, svarsnr, svar, test, ledtrad):
     text = normalisera(svar.get(svarsnr, ""))
     if not text:
-        o.satt(uppgift, False, f"Fråga {svarsnr} i svar.txt är inte besvarad.")
+        o.satt(uppgift, False, f"Fråga {svarsnr} i {os.path.basename(o.mapp)}/svar.txt är inte besvarad.")
     else:
         o.satt(uppgift, test(text), ledtrad)
 
@@ -566,17 +566,17 @@ def kontroll_11():
     o = Ovning("11", [
         "Chattövning 6: egen rubrik",
         "Chattövning 8: klient3 på port 8083",
-        "Chattövning 15: nätverket chatt-nat",
-        "Chattövning 16: gränser för minne och CPU",
+        "Chattövning 11: nätverket chatt-nat",
+        "Chattövning 15: gränser för minne och CPU",
         "Chattövning 16: tidsstämpel",
         "Chattövning 17: automatisk återanslutning",
         "Chatten fungerar genom nginx",
         "Chattövning 18: servern loggar anslutningar",
         "Chattövning 19: historik",
-        "Fråga 1 · Vem översätter namnet chattserver",
-        "Fråga 2 · Varför containern utanför nätverket inte hittar klient1",
-        "Fråga 3 · Statuskoden direkt mot servern",
-        "Fråga 4 · Statuskoden när proxy_pass har fel port",
+        "Fråga 1 i 11-chatten/svar.txt · Vem översätter namnet chattserver (chattövning 4)",
+        "Fråga 2 i 11-chatten/svar.txt · Containern utanför nätverket (chattövning 12)",
+        "Fråga 3 i 11-chatten/svar.txt · Statuskoden direkt mot servern (chattövning 13)",
+        "Fråga 4 i 11-chatten/svar.txt · Statuskoden när proxy_pass har fel port (sabotage 3)",
         "Bild: WebSocket-anslutningen (chattövning 2)",
         "Bild: meddelandets väg (chattövning 2)",
     ])
