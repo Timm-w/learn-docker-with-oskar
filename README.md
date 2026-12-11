@@ -76,8 +76,8 @@ Dubbelklicka på **`installera.cmd`** i repomappen (eller skriv `.\installera.cm
 Första gången tar det någon minut. Då får du programmet **Kursappen Docker** i Start-menyn och på skrivbordet,
 och den öppnas på **http://localhost:5283**.
 
-Kursappen kontrollerar dina övningar **varje gång du sparar**, hittar lärarpanelen i klassrummet av sig själv
-och tar emot lärarens exit tickets. Låt den vara igång under lektionen. Klicka på **⚙ Inställningar** och skriv ditt namn.
+Kursappen kontrollerar dina övningar **varje gång du sparar** och visar hur du ligger till. Där läser du också
+README, guiderna och övningarna, med en meny och sökning. Kursappen är din egen: den skickar inget till läraren.
 
 ### Steg 7: Sätt igång
 
@@ -102,7 +102,6 @@ code .
 | `installera.cmd` hittar inte Python | Installera Python (steg 0), **starta om PowerShell** och kör `installera.cmd` igen |
 | Kursappen öppnas inte | Starta den med `.\dashboard.cmd`. Då syns ett fönster med felet |
 | Kursappen säger *Docker svarar inte* | Starta Docker Desktop. Kursappen fortsätter av sig själv |
-| Kursappen hittar inte lärarpanelen | Klicka på **⚙ Inställningar** och skriv in adressen som läraren visar |
 | `port is already allocated` | En annan container använder porten: `docker ps`, sedan `docker rm -f NAMN` |
 | Annat | [Felsökning](guider/felsokning.md), fråga en kompis, räck upp handen |
 

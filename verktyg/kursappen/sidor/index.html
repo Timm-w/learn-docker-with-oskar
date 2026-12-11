@@ -6,22 +6,39 @@
 <title>Kursappen · Docker</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐳</text></svg>">
 <style>
-  :root { --bla: #1d63ed; --gron: #1f9d55; --rod: #d64545; --gul: #f2b705; --bg: #f5f7fb; --kort: #fff; --text: #1c2430; --svag: #66707f; --linje: #e2e6ee; }
+  :root { --bla: #1d63ed; --bla-ljus: #e8effd; --gron: #1f9d55; --gron-ljus: #e2f5ea; --rod: #d64545; --gul: #f2b705;
+          --bg: #f5f7fb; --kort: #fff; --text: #1c2430; --svag: #66707f; --linje: #e2e6ee; --kod: #f1f3f7; }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #11151c; --kort: #1a2029; --text: #e7ebf1; --svag: #9aa4b2; --linje: #2b3340; }
+    :root { --bg: #11151c; --kort: #1a2029; --text: #e7ebf1; --svag: #9aa4b2; --linje: #2b3340; --kod: #232a35;
+            --bla-ljus: #1c2a47; --gron-ljus: #16301f; }
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
-  header { background: var(--bla); color: #fff; }
-  .inre { max-width: 960px; margin: 0 auto; padding: 0 18px; }
-  header .inre { display: flex; align-items: center; gap: 14px; padding-top: 14px; padding-bottom: 14px; flex-wrap: wrap; }
-  header h1 { margin: 0; font-size: 20px; flex: 1; }
-  .pill { background: rgba(255,255,255,.16); border: 0; color: #fff; border-radius: 99px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
-  .pill .prick { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: #ccc; }
-  .pill .prick.ja { background: #5cf08a; }
-  main { padding-top: 18px; padding-bottom: 60px; }
-  .ruta { border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; line-height: 1.45; }
-  .ruta code { background: rgba(0,0,0,.08); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text);
+         display: grid; grid-template-rows: auto 1fr; }
+  header { background: var(--bla); color: #fff; display: flex; align-items: center; gap: 12px; padding: 10px 18px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 18px; flex: 1; white-space: nowrap; }
+  header h1 span { font-weight: 400; opacity: .85; }
+  .pill { background: rgba(255,255,255,.16); border-radius: 99px; padding: 5px 11px; font-size: 13px; white-space: nowrap; }
+  .pill.fel { background: #ffdddd; color: #7a1f1f; }
+  .ram { display: grid; grid-template-columns: 290px 1fr; min-height: 0; }
+  nav { border-right: 1px solid var(--linje); background: var(--kort); overflow-y: auto; padding: 12px 0 40px; }
+  nav h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--svag); margin: 16px 18px 6px; }
+  nav a { display: grid; grid-template-columns: 26px 1fr auto; gap: 6px; align-items: center; padding: 6px 18px; color: var(--text);
+          text-decoration: none; font-size: 14px; border-left: 3px solid transparent; }
+  nav a:hover { background: var(--bg); }
+  nav a.vald { background: var(--bla-ljus); border-left-color: var(--bla); font-weight: 600; }
+  nav a .n { font-weight: 700; color: var(--bla); font-size: 13px; }
+  nav a.klar .n { color: var(--gron); }
+  nav a .mini { font-size: 11px; color: var(--svag); font-variant-numeric: tabular-nums; }
+  nav a.klar .mini { color: var(--gron); }
+  nav a .ikon { text-align: center; }
+  nav .sok { margin: 0 14px 4px; width: calc(100% - 28px); padding: 7px 10px; border: 1px solid var(--linje); border-radius: 8px;
+             background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }
+  main { overflow-y: auto; padding: 24px 32px 80px; }
+  .sida { max-width: 900px; margin: 0 auto; }
+  .kort { background: var(--kort); border: 1px solid var(--linje); border-radius: 12px; }
+  .ruta { border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; line-height: 1.45; }
   .ruta.rod { background: #fdecec; color: #7a1f1f; border: 1px solid #f3b7b7; }
   .ruta.gul { background: #fff7db; color: #6b5300; border: 1px solid #f1dc8c; }
   .kort { background: var(--kort); border: 1px solid var(--linje); border-radius: 12px; }
@@ -29,101 +46,232 @@
   .stort { font-size: 34px; font-weight: 700; grid-row: span 2; }
   .stapel { height: 10px; background: var(--linje); border-radius: 99px; overflow: hidden; }
   .stapel > div { height: 100%; background: var(--gron); border-radius: 99px; transition: width .4s; }
-  .nasta { color: var(--svag); font-size: 14px; }
-  .korstatus { color: var(--svag); font-size: 14px; margin: 0 0 10px; min-height: 20px; }
-  .snurr { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--bla); border-right-color: transparent; border-radius: 50%; animation: snurra .8s linear infinite; vertical-align: -1px; margin-right: 6px; }
-  @keyframes snurra { to { transform: rotate(360deg); } }
-  .ovning { margin-bottom: 10px; overflow: hidden; }
-  .ovning summary { list-style: none; cursor: pointer; padding: 12px 16px; display: grid; grid-template-columns: 42px 1fr 160px 58px auto; gap: 12px; align-items: center; }
-  .ovning summary::-webkit-details-marker { display: none; }
-  .nr { font-weight: 700; color: var(--bla); font-size: 18px; }
-  .ovning.klar .nr { color: var(--gron); }
-  .titel { font-weight: 600; }
-  .titel small { display: block; font-weight: 400; color: var(--svag); font-size: 12px; }
-  .siffra { text-align: right; font-variant-numeric: tabular-nums; color: var(--svag); }
-  .knapp { border: 1px solid var(--linje); background: var(--kort); color: var(--text); padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+  .svag { color: var(--svag); }
+  .knapp { border: 1px solid var(--linje); background: var(--kort); color: var(--text); padding: 7px 13px; border-radius: 8px;
+           cursor: pointer; font-size: 13px; text-decoration: none; display: inline-block; }
   .knapp:hover { border-color: var(--bla); }
   .knapp.bla { background: var(--bla); color: #fff; border-color: var(--bla); }
-  .tester { border-top: 1px solid var(--linje); padding: 6px 16px 12px 70px; }
+  .nasta { padding: 16px 20px; margin-bottom: 18px; border-left: 4px solid var(--bla); }
+  .nasta b { display: block; margin-bottom: 4px; }
+  .rutnat { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+  .ovkort { padding: 14px 16px; text-decoration: none; color: var(--text); display: block; }
+  .ovkort:hover { border-color: var(--bla); }
+  .ovkort .rad { display: flex; gap: 10px; align-items: baseline; margin-bottom: 8px; }
+  .ovkort .n { font-weight: 700; color: var(--bla); }
+  .ovkort.klar .n { color: var(--gron); }
+  .ovkort .tal { margin-left: auto; font-size: 13px; color: var(--svag); }
+  .snurr { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--bla); border-right-color: transparent; border-radius: 50%;
+           animation: snurra .8s linear infinite; vertical-align: -1px; margin-right: 6px; }
+  @keyframes snurra { to { transform: rotate(360deg); } }
+  .uppgifter { padding: 6px 18px 14px; margin-bottom: 22px; }
+  .uppgifter .huvud { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--linje); margin-bottom: 6px; }
   .test { display: grid; grid-template-columns: 22px 1fr; gap: 6px; padding: 5px 0; font-size: 14px; }
   .test .med { grid-column: 2; color: var(--svag); font-size: 13px; }
   .test.fel .med { color: var(--rod); }
-  .varning { color: #8a6a00; font-size: 13px; padding: 0 16px 10px 70px; }
-  .tom { color: var(--svag); padding: 10px 0; }
-  dialog { border: 0; border-radius: 14px; padding: 0; width: min(560px, 94vw); background: var(--kort); color: var(--text); box-shadow: 0 20px 60px rgba(0,0,0,.3); }
-  dialog::backdrop { background: rgba(10,15,25,.45); }
-  dialog .huvud { padding: 16px 20px; border-bottom: 1px solid var(--linje); }
-  dialog .huvud h2 { margin: 0; font-size: 18px; }
-  dialog .kropp { padding: 16px 20px; max-height: 60vh; overflow: auto; }
-  dialog .fot { padding: 12px 20px; border-top: 1px solid var(--linje); display: flex; gap: 8px; justify-content: flex-end; }
-  label.falt { display: block; margin-bottom: 12px; font-size: 14px; }
-  label.falt input { display: block; width: 100%; margin-top: 4px; padding: 8px 10px; border: 1px solid var(--linje); border-radius: 8px; background: var(--bg); color: var(--text); font-size: 14px; }
-  .hjalp { color: var(--svag); font-size: 12px; }
-  .fraga { margin-bottom: 16px; }
-  .fraga b { display: block; margin-bottom: 6px; }
-  .alt { display: block; padding: 7px 10px; border: 1px solid var(--linje); border-radius: 8px; margin-bottom: 5px; cursor: pointer; }
-  .alt.ratt { border-color: var(--gron); background: rgba(31,157,85,.12); }
-  .alt.fel { border-color: var(--rod); background: rgba(214,69,69,.10); }
-  textarea { width: 100%; min-height: 70px; padding: 8px; border-radius: 8px; border: 1px solid var(--linje); background: var(--bg); color: var(--text); font: inherit; }
-  .quizknapp { position: fixed; right: 20px; bottom: 20px; display: none; box-shadow: 0 6px 20px rgba(0,0,0,.25); padding: 10px 16px; font-size: 15px; }
-  .borta { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); background: #333; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 13px; display: none; }
-  @media (max-width: 640px) { .ovning summary { grid-template-columns: 34px 1fr 52px; } .ovning summary .stapel, .ovning summary .knapp { display: none; } .tester, .varning { padding-left: 16px; } }
+  .bladdra { display: flex; justify-content: space-between; gap: 12px; margin-top: 30px; }
+  .lasning { line-height: 1.6; font-size: 15.5px; }
+  .lasning h1 { font-size: 28px; margin-top: 0; }
+  .lasning h2 { font-size: 21px; margin-top: 34px; padding-bottom: 6px; border-bottom: 1px solid var(--linje); }
+  .lasning h3 { font-size: 17px; margin-top: 24px; }
+  .lasning a { color: var(--bla); }
+  .lasning code { background: var(--kod); padding: 1px 5px; border-radius: 4px; font-size: 13.5px; }
+  .lasning pre { background: var(--kod); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font-size: 13.5px; line-height: 1.45; position: relative; }
+  .lasning pre code { background: none; padding: 0; }
+  .lasning pre .kopiera { position: absolute; top: 6px; right: 6px; font-size: 11px; padding: 3px 8px; opacity: 0; }
+  .lasning pre:hover .kopiera { opacity: 1; }
+  .lasning blockquote { margin: 14px 0; padding: 4px 16px; border-left: 4px solid var(--gul); background: var(--kort); border-radius: 0 8px 8px 0; }
+  .lasning .tabell { overflow-x: auto; }
+  .lasning table { border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+  .lasning th, .lasning td { border: 1px solid var(--linje); padding: 6px 10px; text-align: left; vertical-align: top; }
+  .lasning th { background: var(--kod); }
+  .lasning img { max-width: 100%; border-radius: 8px; border: 1px solid var(--linje); }
+  .lasning details { background: var(--kort); border: 1px solid var(--linje); border-radius: 8px; padding: 8px 14px; margin: 12px 0; }
+  .lasning summary { cursor: pointer; font-weight: 600; }
+  .stig { font-size: 13px; color: var(--svag); margin-bottom: 10px; }
+  .stig a { color: var(--svag); }
+  .borta { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); background: #333; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 13px; display: none; z-index: 9; }
+  .meny { display: none; }
+  @media (max-width: 820px) {
+    .ram { grid-template-columns: 1fr; }
+    nav { display: none; position: fixed; inset: 52px 0 0 0; z-index: 5; }
+    nav.oppen { display: block; }
+    .meny { display: inline-block; background: rgba(255,255,255,.16); border: 0; color: #fff; border-radius: 8px; padding: 6px 10px; font-size: 16px; }
+    main { padding: 18px 16px 60px; }
+  }
 </style>
 </head>
 <body>
 <header>
-  <div class="inre">
-    <h1>🐳 Kursappen <span id="elev" style="font-weight:400;opacity:.85"></span></h1>
-    <button class="pill" id="lararstatus"><span class="prick" id="lararprick"></span><span id="lararText">Lärarpanelen…</span></button>
-    <button class="pill" id="installningsknapp">⚙ Inställningar</button>
-  </div>
+  <button class="meny" id="meny">☰</button>
+  <h1>🐳 Kursappen <span id="elev"></span></h1>
+  <span class="pill" id="dockerpill" title="Kontrollerna körs i Docker">Docker …</span>
+  <span class="pill" id="pushpill" title="Kursappen sparar (commit) och pushar ditt arbete av sig själv när du har sparat och varit stilla en stund">☁ …</span>
 </header>
-<div class="borta" id="borta">Tappade kontakten med Kursappen. Starta den igen från Start-menyn.</div>
+<div class="ram">
+  <nav id="nav"></nav>
+  <main id="main"><div class="sida"><p class="svag">Läser in…</p></div></main>
+</div>
+<div class="borta" id="borta">Tappade kontakten med Kursappen. Är Docker Desktop igång? Starta Kursappen igen från Start-menyn.</div>
 
-<main class="inre">
-  <div id="rutor"></div>
-  <div class="kort oversikt">
-    <div class="stort" id="procent">–</div>
-    <div><div class="stapel"><div id="totalstapel" style="width:0"></div></div></div>
-    <div class="nasta" id="nasta"></div>
-  </div>
-  <div style="display:flex;align-items:center;gap:10px">
-    <p class="korstatus" id="korstatus" style="flex:1"></p>
-    <button class="knapp" id="korAlla">Kontrollera alla</button>
-  </div>
-  <div id="ovningar"><p class="tom">Läser in…</p></div>
-  <p class="hjalp">Kursappen kontrollerar en övning varje gång du sparar en fil i den (Docker Desktop måste vara igång). Kontrollen startar egna, tillfälliga
-    kopior av dina containrar, så dina egna containrar påverkas inte. När du pushar till GitHub körs samma kontroller där.</p>
-</main>
-
-<button class="knapp bla quizknapp" id="quizknapp">📝 Exit ticket väntar</button>
-
-<dialog id="installningar">
-  <div class="huvud"><h2>Inställningar</h2></div>
-  <div class="kropp">
-    <label class="falt">Ditt namn
-      <input id="namnFalt" placeholder="Förnamn Efternamn">
-      <span class="hjalp">Läraren ser namnet. Lämnar du det tomt används namnet från git.</span></label>
-    <label class="falt">Lärarpanelens adress
-      <input id="adressFalt" placeholder="t.ex. 10.0.4.17:5280">
-      <span class="hjalp" id="adressHjalp">Lämna tomt: Kursappen letar själv efter lärarpanelen i nätverket. Fungerar inte det, skriv adressen som läraren visar under fliken Anslutning.</span></label>
-  </div>
-  <div class="fot"><button class="knapp" id="avbryt">Avbryt</button><button class="knapp bla" id="spara">Spara</button></div>
-</dialog>
-
-<dialog id="quiz">
-  <div class="huvud"><h2 id="quizTitel">Exit ticket</h2></div>
-  <div class="kropp" id="quizKropp"></div>
-  <div class="fot" id="quizFot"></div>
-</dialog>
-
+<script src="/markdown.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const post = (url, data) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data ?? {}) });
-const oppna = new Set();
-let STATUS = null;
+let STATUS = null, INNEHALL = null, MAPPAR = {};
+const cache = {};
 
+async function lasFil(fil) {
+  const r = await fetch("/fil/" + fil.split("/").map(encodeURIComponent).join("/"), { cache: "no-store" });
+  if (!r.ok) throw new Error("Hittar inte " + fil);
+  return r.text();
+}
+const procent = (g, t) => t ? Math.round(100 * g / t) : 0;
+const ovning = (nr) => STATUS?.ovningar.find((o) => o.nr === nr);
+
+// ---------------------------------------------------------------- meny
+function ritaNav() {
+  if (!INNEHALL) return;
+  const vald = location.hash || "#oversikt";
+  const lank = (href, ikon, text, extra = "", klass = "") =>
+    `<a href="${href}" class="${klass} ${vald === href ? "vald" : ""}"><span class="ikon">${ikon}</span><span>${text}</span>${extra}</a>`;
+  const ov = INNEHALL.ovningar.map((o) => {
+    const s = ovning(o.nr);
+    const klar = s && s.totalt && s.godkanda === s.totalt;
+    return `<a href="#ovning/${o.nr}" class="${klar ? "klar" : ""} ${vald === "#ovning/" + o.nr ? "vald" : ""}" data-sok="${esc((o.nr + " " + o.namn).toLowerCase())}">
+      <span class="n">${esc(o.nr)}</span><span>${esc(o.namn)}</span><span class="mini">${s?.kors ? '<span class="snurr"></span>' : s && s.totalt ? (klar ? "✓" : `${s.godkanda}/${s.totalt}`) : ""}</span></a>`;
+  }).join("");
+  const guider = INNEHALL.guider.map((g) => `<a href="#las/${g.fil}" class="${vald === "#las/" + g.fil ? "vald" : ""}" data-sok="${esc(g.titel.toLowerCase())}">
+      <span class="ikon">📖</span><span>${esc(g.titel.replace(/^Guide:\s*/, ""))}</span></a>`).join("");
+  const extra = INNEHALL.extra.map((g) => lank("#las/" + g.fil, g.fil === "COMMANDS.md" ? "⌨" : "💬", esc(g.titel))).join("");
+  $("nav").innerHTML = `<input class="sok" id="sok" placeholder="Sök övning eller guide…">
+    ${lank("#oversikt", "🏠", "Översikt")}${lank("#las/README.md", "🚀", "Kom igång")}
+    <h3>Övningar</h3>${ov}<h3>Guider</h3>${guider}<h3>Mer</h3>${extra}`;
+  $("sok").addEventListener("input", (e) => {
+    const q = e.target.value.toLowerCase();
+    for (const a of $("nav").querySelectorAll("a[data-sok]")) a.style.display = !q || a.dataset.sok.includes(q) ? "" : "none";
+  });
+}
+
+// ---------------------------------------------------------------- sidor
+function ritaOversikt() {
+  const s = STATUS;
+  const p = procent(s.godkanda, s.totalt);
+  const nastaOv = s.ovningar.find((o) => o.totalt && o.godkanda < o.totalt);
+  const kor = s.ovningar.find((o) => o.kors);
+  return `<div class="kort topp"><div class="stort">${p} %</div>
+      <div><div class="stapel"><div style="width:${p}%"></div></div></div>
+      <button class="knapp" data-kor="alla">Kontrollera alla</button>
+      <div class="svag">${s.godkanda} av ${s.totalt} uppgifter klara · ${s.ovningar.filter((o) => o.totalt && o.godkanda === o.totalt).length} av ${s.ovningar.length} övningar
+        ${kor ? `· <span class="snurr"></span>kontrollerar ${esc(kor.nr)}` : ""}</div></div>
+    ${s.nasta && nastaOv ? `<a class="kort nasta" href="#ovning/${nastaOv.nr}" style="display:block;color:inherit;text-decoration:none">
+        <b>Nästa: övning ${esc(nastaOv.nr)} · ${esc(s.nasta.namn.replace(/^\d\d · /, ""))}</b>
+        <span class="svag">${esc(s.nasta.meddelande)}</span></a>` : s.totalt ? `<div class="kort nasta"><b>🎉 Allt är klart!</b></div>` : ""}
+    <div class="rutnat">${s.ovningar.map((o) => {
+      const klar = o.totalt && o.godkanda === o.totalt;
+      return `<a class="kort ovkort ${klar ? "klar" : ""}" href="#ovning/${o.nr}"><div class="rad"><span class="n">${esc(o.nr)}</span>
+        <span>${esc(o.namn)}</span><span class="tal">${o.kors ? '<span class="snurr"></span>' : o.totalt ? `${o.godkanda}/${o.totalt}` : "–"}</span></div>
+        <div class="stapel"><div style="width:${procent(o.godkanda, o.totalt)}%"></div></div></a>`;
+    }).join("")}</div>`;
+}
+
+function uppgiftsruta(o) {
+  if (!o) return "";
+  const tester = o.tester.map((t) => `<div class="test ${t.ok ? "" : "fel"}"><span>${t.ok ? "✅" : "⬜"}</span>
+    <span>${esc(t.namn.replace(/^\d\d · /, ""))}</span>${t.ok ? "" : `<span class="med">${esc(t.meddelande)}</span>`}</div>`).join("");
+  return `<div class="kort uppgifter"><div class="huvud"><b>Dina uppgifter</b>
+      <span class="svag">${o.totalt ? `${o.godkanda} av ${o.totalt} klara` : ""} · ${o.kors ? '<span class="snurr"></span>kontrolleras nu…' : o.iKo ? "väntar på kontroll" : o.tid ? "kontrollerad " + esc(o.tid) : "inte kontrollerad än"}</span>
+      <span style="flex:1"></span><button class="knapp" data-kor="${esc(o.nr)}">Kontrollera</button></div>
+    ${o.avbruten ? `<div class="ruta gul">⚠ ${esc(o.avbruten)}</div>` : ""}
+    ${tester || '<p class="svag">Inga resultat än. Spara en fil i övningen, eller klicka på Kontrollera.</p>'}
+    <p class="svag" style="font-size:12px;margin:8px 0 0">Kontrolleras varje gång du sparar. Samma kontroller som på GitHub. ⬜ = inte klar än.</p></div>`;
+}
+
+let sida = null;
+async function visa() {
+  const hash = decodeURIComponent(location.hash || "#oversikt");
+  $("nav").classList.remove("oppen");
+  ritaNav();
+  const main = $("main");
+  if (!STATUS || !INNEHALL) return;
+  if (hash === "#oversikt") {
+    sida = { typ: "oversikt" };
+    main.innerHTML = `<div class="sida">${ritaOversikt()}</div>`;
+    return;
+  }
+  const m = hash.match(/^#ovning\/(\d\d)/);
+  if (m) {
+    const info = INNEHALL.ovningar.find((o) => o.nr === m[1]);
+    if (!info) { main.innerHTML = `<div class="sida"><p>Hittar inte övning ${esc(m[1])}.</p></div>`; return; }
+    const ny = sida?.typ !== "ovning" || sida.nr !== info.nr;
+    sida = { typ: "ovning", nr: info.nr };
+    if (ny) {
+      const i = INNEHALL.ovningar.indexOf(info);
+      const forra = INNEHALL.ovningar[i - 1], nasta = INNEHALL.ovningar[i + 1];
+      let text = "";
+      try { text = info.readme ? await lasFil(info.readme) : ""; } catch { text = ""; }
+      main.innerHTML = `<div class="sida"><div class="stig"><a href="#oversikt">Översikt</a> › Övning ${esc(info.nr)}</div>
+        <div id="uppgiftsruta">${uppgiftsruta(ovning(info.nr))}</div>
+        <article class="lasning">${Markdown.render(text, info.readme || info.mapp + "/README.md", MAPPAR)}</article>
+        <div class="bladdra">${forra ? `<a class="knapp" href="#ovning/${forra.nr}">← ${esc(forra.nr)} ${esc(forra.namn)}</a>` : "<span></span>"}
+          ${nasta ? `<a class="knapp bla" href="#ovning/${nasta.nr}">${esc(nasta.nr)} ${esc(nasta.namn)} →</a>` : ""}</div></div>`;
+      main.scrollTop = 0;
+      forbattra(main);
+    } else {
+      $("uppgiftsruta").innerHTML = uppgiftsruta(ovning(info.nr));
+    }
+    return;
+  }
+  const l = hash.match(/^#(las|fil)\/(.+)$/);
+  if (l) {
+    const fil = l[2];
+    if (sida?.typ === "las" && sida.fil === fil) return;
+    sida = { typ: "las", fil };
+    let html;
+    try {
+      const text = await lasFil(fil);
+      html = l[1] === "fil" && !/\.md$/i.test(fil)
+        ? `<h1 style="font-size:20px">${esc(fil.split("/").pop())}</h1><pre><code>${esc(text)}</code></pre>`
+        : Markdown.render(text, fil, MAPPAR);
+    } catch (e) {
+      html = `<p>${esc(e.message)}</p>`;
+    }
+    main.innerHTML = `<div class="sida"><div class="stig"><a href="#oversikt">Översikt</a> › ${esc(fil)}</div><article class="lasning">${html}</article></div>`;
+    main.scrollTop = 0;
+    forbattra(main);
+    return;
+  }
+  location.hash = "#oversikt";
+}
+
+// Kopiera-knappar på kodblock och ankarlänkar inom sidan
+function forbattra(el) {
+  for (const pre of el.querySelectorAll(".lasning pre")) {
+    const k = document.createElement("button");
+    k.className = "knapp kopiera";
+    k.textContent = "Kopiera";
+    k.onclick = () => { navigator.clipboard?.writeText(pre.querySelector("code").innerText); k.textContent = "Kopierat!"; setTimeout(() => k.textContent = "Kopiera", 1500); };
+    pre.appendChild(k);
+  }
+}
+
+document.addEventListener("click", (e) => {
+  const kor = e.target.closest("[data-kor]");
+  if (kor) { e.preventDefault(); post("/api/kor", kor.dataset.kor === "alla" ? {} : { nr: kor.dataset.kor }); return; }
+  const a = e.target.closest("a[href]");
+  if (!a) return;
+  const ankare = a.dataset.ankare;
+  if (a.getAttribute("href") === "#" && ankare) {
+    e.preventDefault();
+    document.getElementById(ankare)?.scrollIntoView({ behavior: "smooth" });
+  } else if (ankare) {
+    setTimeout(() => document.getElementById(ankare)?.scrollIntoView(), 300);
+  }
+});
+$("meny").addEventListener("click", () => $("nav").classList.toggle("oppen"));
+window.addEventListener("hashchange", visa);
+
+// ---------------------------------------------------------------- status
 function ritaStatus(s) {
   STATUS = s;
   $("elev").textContent = "· " + s.elev;
@@ -165,89 +313,25 @@ function ritaStatus(s) {
   }).join("");
 }
 
-$("ovningar").addEventListener("click", (e) => {
-  const nr = e.target.dataset.kor;
-  if (nr) { e.preventDefault(); post("/api/kor", { nr }); }
-});
-$("ovningar").addEventListener("toggle", (e) => {
-  const d = e.target.closest("details");
-  if (d) d.open ? oppna.add(d.dataset.nr) : oppna.delete(d.dataset.nr);
-}, true);
-$("korAlla").addEventListener("click", () => post("/api/kor", {}));
+function varningar(s) {
+  const r = [];
+  if (s.git?.originFel) r.push(`<div class="ruta rod"><b>Du har klonat lärarens repo, inte din fork.</b> Du kan inte pusha.
+    Koppla om (byt DITT-NAMN):<br><code>git remote set-url origin https://github.com/DITT-NAMN/learn-docker-with-oskar.git</code></div>`);
+  if (s.autopush?.lage === "fel") r.push(`<div class="ruta rod"><b>Ditt arbete skickas inte till GitHub.</b> ${esc(s.autopush.meddelande)}</div>`);
+  if (s.docker === false) r.push(`<div class="ruta rod"><b>Docker svarar inte.</b> Starta Docker Desktop. Resultaten är från förra kontrollen.</div>`);
+  if (s.nyVersion) r.push(`<div class="ruta gul">Kursappen har uppdaterats. Den startar om av sig själv…</div>`);
+  return r.join("");
+}
 
-// ---- lärarpanelen och inställningar
-function ritaLarare(l) {
-  $("lararprick").className = "prick" + (l.ansluten ? " ja" : "");
-  $("lararText").textContent = l.ansluten ? "Ansluten till läraren" : "Inte ansluten till läraren";
-  $("lararstatus").title = l.text;
-}
-async function oppnaInstallningar() {
-  const i = await (await fetch("/api/installningar")).json();
-  $("namnFalt").value = i.egetNamn;
-  $("namnFalt").placeholder = i.namn;
-  $("adressFalt").value = i.lararpanel;
-  if (i.hittad) $("adressHjalp").textContent = `Hittades automatiskt: ${i.hittad}. Skriv bara något här om det slutar fungera.`;
-  $("installningar").showModal();
-}
-$("installningsknapp").addEventListener("click", oppnaInstallningar);
-$("lararstatus").addEventListener("click", oppnaInstallningar);
-$("avbryt").addEventListener("click", () => $("installningar").close());
-$("spara").addEventListener("click", async () => {
-  await post("/api/installningar", { namn: $("namnFalt").value, lararpanel: $("adressFalt").value });
-  $("installningar").close();
-});
-
-// ---- exit ticket
-let quiz = null;
-function ritaQuiz(q) {
-  quiz = q && q.aktiv !== false ? q : null;
-  $("quizknapp").style.display = quiz && !quiz.besvarad ? "block" : "none";
-  if (!quiz) { if ($("quiz").open) $("quiz").close(); return; }
-  $("quizTitel").textContent = quiz.titel;
-  const facit = quiz.status === "facit";
-  let html = quiz.besvarad && !facit ? `<p>✅ Tack! Ditt svar är skickat. Läraren visar facit snart.</p>` : "";
-  quiz.fragor.forEach((f, i) => {
-    html += `<div class="fraga"><b>${i + 1}. ${esc(f.text)}</b>`;
-    if (f.typ === "fritext") {
-      html += quiz.besvarad ? `<div class="kort" style="padding:8px">${esc(quiz.mittSvar?.[i] ?? "")}</div>` : `<textarea data-i="${i}"></textarea>`;
-    } else {
-      f.alternativ.forEach((a, j) => {
-        let klass = "";
-        if (facit) klass = j === f.ratt ? "ratt" : quiz.mittSvar?.[i] === j ? "fel" : "";
-        html += `<label class="alt ${klass}"><input type="radio" name="f${i}" value="${j}" ${quiz.besvarad ? "disabled" : ""}
-          ${quiz.mittSvar?.[i] === j ? "checked" : ""}> ${esc(a)}</label>`;
-      });
-    }
-    html += `</div>`;
-  });
-  $("quizKropp").innerHTML = html;
-  $("quizFot").innerHTML = facit || quiz.besvarad ? `<button class="knapp bla" id="quizStang">Stäng</button>`
-    : `<button class="knapp" id="quizSenare">Senare</button><button class="knapp bla" id="quizSkicka">Skicka svar</button>`;
-  $("quizStang")?.addEventListener("click", () => $("quiz").close());
-  $("quizSenare")?.addEventListener("click", () => $("quiz").close());
-  $("quizSkicka")?.addEventListener("click", skickaQuiz);
-  if (!$("quiz").open && (!quiz.besvarad || facit)) $("quiz").showModal();
-}
-async function skickaQuiz() {
-  const svar = quiz.fragor.map((f, i) => f.typ === "fritext"
-    ? document.querySelector(`textarea[data-i="${i}"]`).value
-    : (document.querySelector(`input[name="f${i}"]:checked`) ? Number(document.querySelector(`input[name="f${i}"]:checked`).value) : null));
-  if (svar.some((s, i) => quiz.fragor[i].typ !== "fritext" && s === null)) { alert("Svara på alla flervalsfrågor först."); return; }
-  $("quizSkicka").disabled = true;
-  const r = await post("/api/quiz/svar", { quiz: quiz.id, svar });
-  if (!r.ok) { $("quizSkicka").disabled = false; alert("Kunde inte nå lärarpanelen. Försök igen."); }
-}
-$("quizknapp").addEventListener("click", () => { ritaQuiz(quiz); if (!$("quiz").open) $("quiz").showModal(); });
-
-// ---- live
 async function start() {
-  ritaStatus(await (await fetch("/api/status")).json());
-  ritaLarare(await (await fetch("/api/larare")).json());
-  ritaQuiz(await (await fetch("/api/quiz")).json());
+  const [s, inn] = await Promise.all([fetch("/api/status").then((r) => r.json()), fetch("/api/innehall").then((r) => r.json())]);
+  INNEHALL = inn;
+  MAPPAR = Object.fromEntries(inn.ovningar.map((o) => [o.mapp, o.nr]));
+  STATUS = s;
+  await visa();
+  ritaStatus(s);
   const kalla = new EventSource("/api/handelser");
   kalla.addEventListener("status", (e) => ritaStatus(JSON.parse(e.data)));
-  kalla.addEventListener("larare", (e) => ritaLarare(JSON.parse(e.data)));
-  kalla.addEventListener("quiz", (e) => ritaQuiz(JSON.parse(e.data)));
   kalla.onopen = () => { $("borta").style.display = "none"; };
   kalla.onerror = () => { $("borta").style.display = "block"; };
 }

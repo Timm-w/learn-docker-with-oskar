@@ -30,6 +30,7 @@ import sys
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import subprocess
 import uuid
@@ -585,9 +586,16 @@ class Webb(BaseHTTPRequestHandler):
 
     def do_GET(self):
         vag = self.path.split("?")[0]
+        if vag == "/api/innehall":
+            return self.svara(200, innehall())
+        if vag.startswith("/fil/"):
+            return self.skicka_fil(urllib.parse.unquote(vag[len("/fil/"):]))
         if vag == "/":
             with open(os.path.join(APPMAPP, "sidor", "index.html"), "rb") as f:
                 return self.svara(200, f.read(), "text/html; charset=utf-8")
+        if vag == "/markdown.js":
+            with open(os.path.join(APPMAPP, "sidor", "markdown.js"), "rb") as f:
+                return self.svara(200, f.read(), "text/javascript; charset=utf-8")
         if vag == "/api/status":
             return self.svara(200, KONTROLL.status())
         if vag == "/api/larare":
@@ -624,6 +632,17 @@ class Webb(BaseHTTPRequestHandler):
             threading.Thread(target=lambda: (time.sleep(0.3), os._exit(0)), daemon=True).start()
             return
         self.svara(404, {"fel": "finns inte"})
+
+    def skicka_fil(self, relativ):
+        """Läsning i appen: markdown, text och bilder från repot (inte .git eller filer utanför repot)."""
+        fil = os.path.realpath(os.path.join(KURS, relativ))
+        ext = os.path.splitext(fil)[1].lower()
+        typ = FILTYPER.get(ext) if ext or os.path.basename(fil).startswith("Dockerfile") else None
+        if (typ is None or not fil.startswith(os.path.realpath(KURS) + os.sep)
+                or os.sep + ".git" + os.sep in fil or not os.path.isfile(fil)):
+            return self.svara(404, {"fel": "finns inte"})
+        with open(fil, "rb") as f:
+            return self.svara(200, f.read(), typ)
 
     def handelser(self):
         self.send_response(200)
@@ -691,6 +710,10 @@ def main():
     if "--inte-oppna" not in sys.argv and not I_DOCKER:
         webbrowser.open(adress)
     server.serve_forever()
+    # serve_forever slutar bara när appen startar om: vänta här tills starta_om har startat den nya versionen,
+    # annars avslutas programmet (och containern) innan dess
+    while True:
+        time.sleep(60)
 
 
 if __name__ == "__main__":

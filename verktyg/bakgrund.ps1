@@ -5,10 +5,10 @@
 #                           - håller containern igång när Docker är igång
 #                           - sparar (commit) och pushar elevens arbete med elevens egen git-inloggning
 #                           - hämtar lärarens uppdateringar (dina rader vinner vid krock)
-#                           - hittar lärarpanelen i klassrummet (för exit tickets)
 #   bakgrund.ps1 -Starta   bygger imagen och startar containern på nytt (används av installera.ps1)
 #
-# Kursappen i containern läser .git/kursappen/autopush.json och larare.txt, som skrivs här.
+# Kursappen i containern läser .git/kursappen/autopush.json, som skrivs här. Inget skickas till läraren:
+# läraren ser bara det som är pushat till GitHub.
 param([switch]$Oppna, [switch]$Loop, [switch]$Starta)
 
 $ErrorActionPreference = 'Continue'
@@ -75,27 +75,6 @@ function Vanta-PaAppen {
         } catch { Start-Sleep -Milliseconds 500 }
     }
     return $false
-}
-
-# ------------------------------------------------------------------ lärarpanelen
-function Hitta-Lararpanelen {
-    $udp = New-Object System.Net.Sockets.UdpClient
-    try {
-        $udp.EnableBroadcast = $true
-        $udp.Client.ReceiveTimeout = 2000
-        $fraga = [Text.Encoding]::ASCII.GetBytes('LARARPANEL?')
-        [void]$udp.Send($fraga, $fraga.Length, (New-Object Net.IPEndPoint([Net.IPAddress]::Broadcast, 5282)))
-        [void]$udp.Send($fraga, $fraga.Length, (New-Object Net.IPEndPoint([Net.IPAddress]::Loopback, 5282)))
-        $fran = New-Object Net.IPEndPoint([Net.IPAddress]::Any, 0)
-        $svar = [Text.Encoding]::ASCII.GetString($udp.Receive([ref]$fran))
-        if ($svar.StartsWith('LARARPANEL ')) {
-            $ip = $fran.Address.ToString()
-            # Lärarpanelen på samma dator: containern når den via host.docker.internal
-            if ($ip -eq '127.0.0.1') { $ip = 'host.docker.internal' }
-            return "http://${ip}:$($svar.Split(' ')[1].Trim())"
-        }
-    } catch { } finally { $udp.Close() }
-    return $null
 }
 
 # ------------------------------------------------------------------ autopush
@@ -232,7 +211,6 @@ if ($Loop) {
     if (-not $arEnsam) { exit 0 }
     Logg 'Bakgrunden startade'
     Starta-DockerDesktop | Out-Null
-    $senastLarare = [DateTime]::MinValue
     while ($true) {
         try {
             if (Docker-Svarar) {
@@ -240,12 +218,6 @@ if ($Loop) {
                 if (-not $igang) {
                     if (-not (Starta-Container)) { Bygg-Image | Out-Null; Starta-Container -Nytt | Out-Null }
                 }
-            }
-            if (((Get-Date) - $senastLarare).TotalSeconds -gt 60) {
-                $senastLarare = Get-Date
-                $adress = Hitta-Lararpanelen
-                $fil = Join-Path $data 'larare.txt'
-                if ($adress) { [IO.File]::WriteAllText($fil, $adress) }
             }
             Autopush
         } catch {
