@@ -9,7 +9,7 @@
 #  Kursappen körs med Python direkt från repomappen, så när läraren
 #  uppdaterar den (git pull) startar den om av sig själv.
 # =========================================================================
-param([switch]$Avinstallera)
+param([switch]$Avinstallera, [switch]$BaraInstallera)
 
 # Continue: felen från docker kontrolleras med $LASTEXITCODE i stället
 $ErrorActionPreference = 'Continue'
